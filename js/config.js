@@ -47,9 +47,9 @@ export const ASSET_TYPES = {
 
 // Asset flood codes from the build: y = in floodplain, n = not, m = no FEMA map.
 export const ASSET_FLOOD = {
-  y: 'In the FEMA 100-year floodplain',
+  y: 'In the 100-year floodplain',
   n: 'Not in the floodplain',
   m: 'No FEMA flood map here',
 };
 
-export const FLOODPLAIN_LABEL = 'FEMA 100-year floodplain (current effective maps, downloaded Nov 2026)';
+export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Nov 2026, or a newer state study or FEMA draft map in 7 counties with no FEMA map)';

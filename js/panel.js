@@ -5,6 +5,10 @@ import { ASSET_FLOOD, ASSET_TYPES, FLOODPLAIN_LABEL, FLOOD_RAMP } from './config
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 
 const WHERE_ROWS = 8;
+const FLOOD_SOURCE_NOTE = {
+  state: 'No FEMA map here. Floodplain from a newer Colorado state flood study.',
+  prelim: 'No final FEMA map here. Floodplain from FEMA’s draft map (2021).',
+};
 
 function stat(value, label, note = '') {
   return `<div class="stat"><b>${value}</b><span>${label}</span>${note}</div>`;
@@ -24,6 +28,7 @@ function floodCard(p) {
       ${stat(count(f.residents), 'est. residents')}
     </div>
     ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so value and tax are low.</p>' : ''}
+    ${p.flood_source ? `<p class="fine">${FLOOD_SOURCE_NOTE[p.flood_source]}</p>` : ''}
   </div>`;
 }
 
@@ -140,7 +145,7 @@ export function legend(zoomedIn, assetsOn) {
     <ul class="legend-list">${ramp}
       <li><span class="sw sw-hatch"></span>No property data from the state</li>
       <li><span class="sw sw-dots"></span>No FEMA flood map</li>
-      ${zoomedIn ? '<li><span class="sw sw-floodplain"></span>FEMA 100-year floodplain</li><li><span class="sw sw-parcel"></span>Property at high flood risk</li>' : ''}
+      ${zoomedIn ? '<li><span class="sw sw-floodplain"></span>100-year floodplain</li><li><span class="sw sw-parcel"></span>Property at high flood risk</li>' : ''}
       ${assetsOn ? '<li><span class="dot dot-y"></span>Asset in floodplain</li><li><span class="dot dot-n"></span>Asset not in floodplain</li><li><span class="dot dot-m"></span>Asset, no FEMA map</li>' : ''}
     </ul>`;
 }
@@ -158,11 +163,12 @@ export function about() {
     <h3>Sources</h3>
     <ul>
       <li>FEMA National Flood Hazard Layer, 100-year floodplain</li>
+      <li>Colorado state flood studies (CWCB) and a FEMA draft map, for 7 counties with no FEMA map</li>
       <li>State of Colorado public parcels and county assessor values</li>
       <li>US Census 2020 blocks, for estimated residents</li>
       <li>State of Colorado county and municipal boundaries</li>
       <li>Public assets: federal, state and Trust for Public Land datasets</li>
     </ul>
     <h3>Gaps</h3>
-    <p>19 counties have no state property data. 18 counties have no FEMA flood map. Gaps are shown as patterns, never as zero risk.</p>`;
+    <p>19 counties have no state property data. 11 counties have no flood map. Gaps are shown as patterns, never as zero risk.</p>`;
 }
