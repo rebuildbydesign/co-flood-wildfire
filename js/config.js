@@ -6,7 +6,7 @@ export const CO_BOUNDS = [[-109.06, 36.99], [-102.04, 41.0]];
 
 export const VIEWS = {
   county: { label: 'County', file: 'data/county.geojson', pick: 'Select a County' },
-  town: { label: 'Town', file: 'data/town.geojson', pick: 'Select a Town' },
+  town: { label: 'Municipality', file: 'data/town.geojson', pick: 'Select a Municipality' },
 };
 
 export const COLORS = {

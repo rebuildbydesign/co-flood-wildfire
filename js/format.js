@@ -4,14 +4,13 @@ const intl = new Intl.NumberFormat('en-US');
 
 export const count = (n) => (n == null ? '–' : intl.format(Math.round(n)));
 
+// One decimal, and a trailing .0 is dropped: $198.2M, $22B.
 export function money(n) {
   if (n == null) return '–';
   const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
   for (const [size, unit] of units) {
-    if (Math.abs(n) >= size) {
-      const v = n / size;
-      return `$${v >= 100 ? v.toFixed(0) : v.toFixed(1)}${unit}`;
-    }
+    // 0.99995 so 999,960,000 reads $1B, not $1000M
+    if (Math.abs(n) >= size * 0.99995) return `$${Number((n / size).toFixed(1))}${unit}`;
   }
   return `$${Math.round(n)}`;
 }

@@ -5,10 +5,6 @@ import { ASSET_FLOOD, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS, ZOOM }
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 
 const WHERE_ROWS = 8;
-const FLOOD_SOURCE_NOTE = {
-  state: 'No FEMA map here. Floodplain from a newer Colorado state flood study.',
-  prelim: 'No final FEMA map here. Floodplain from FEMA’s draft map (2021).',
-};
 
 function stat(value, label, note = '') {
   return `<div class="stat"><b>${value}</b><span>${label}</span>${note}</div>`;
@@ -29,8 +25,7 @@ function hazardCard(p, key, active) {
       ${stat(noValue ? 'No value data' : money(d.tax), 'est. property tax a year')}
       ${stat(count(d.residents), 'est. residents')}
     </div>
-    ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so value and tax are low.</p>' : ''}
-    ${key === 'flood' && p.flood_source ? `<p class="fine">${FLOOD_SOURCE_NOTE[p.flood_source]}</p>` : ''}`);
+    ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so value and tax are low.</p>' : ''}`);
 }
 
 const assetRows = (p) => Object.entries(p.assets).map(([type, [total, flood, , fire = 0, both = 0]]) =>
@@ -64,31 +59,31 @@ function assetSection(p, picked, ready) {
   const top = new Set([...pinned, ...rows.filter((r) => !pinned.includes(r)).slice(0, SHOWN - pinned.length)]);
   const more = rows.filter((r) => !top.has(r));
   return `${head}
-    <p class="a2-line"><b>${count(addUp(all, hz))}</b> of ${count(total)} public assets are ${h.words}. Highest share first.</p>
+    <p class="a2-line"><b>${count(addUp(all, hz))}</b> of ${count(total)} public assets are ${h.words}.</p>
     <ul class="bars">${rows.filter((r) => top.has(r)).map(li).join('')}</ul>
     ${more.length || none.length ? `<details class="more"><summary>Show ${more.length + none.length} More</summary><ul class="bars">${more.map(li).join('')}</ul>
-      ${none.length ? `<p class="fine">None ${h.words}: ${none.map((r) => `${r.name} (0 of ${count(r.total)})`).join(', ')}.</p>` : ''}</details>` : ''}
-    <p class="fine">Counts assets within 100 ft of ${{ flood: 'the 100-year floodplain', fire: 'land at high wildfire risk', both: 'the 100-year floodplain and land at high wildfire risk' }[hz]}.</p></div>`;
+      ${none.length ? `<p class="fine">None ${h.words}: ${none.map((r) => `${r.name} (0 of ${count(r.total)})`).join(', ')}.</p>` : ''}</details>` : ''}</div>`;
 }
 
 const cap = (w) => w.replace('at high', 'at High').replace('flood risk', 'Flood Risk').replace('wildfire risk', 'Wildfire Risk').replace('risk of both', 'Risk of Both');
 
+// Counts only the part of each municipality inside this county, so the list adds up to the county's card.
 function whereList(p, places, hz) {
   if (p.level !== 'county' || p[hz].parcels == null) return '';
-  const rows = p.towns.map((id) => ({ id, ...places[id] }))
-    .filter((t) => t[hz].parcels > 0)
-    .sort((a, b) => b[hz].parcels - a[hz].parcels);
+  const i = Object.keys(HAZARDS).indexOf(hz); // by_town holds [flood, fire, both]
+  const rows = Object.entries(p.by_town).map(([id, n]) => ({ id, name: places[id].name, n: n[i] }))
+    .filter((t) => t.n > 0)
+    .sort((a, b) => b.n - a.n);
   if (!rows.length) return '';
-  const shown = rows.slice(0, WHERE_ROWS);
-  const crosses = shown.some((t) => t.counties.length > 1);
+  const li = (t) => `<li><button class="where-row" data-goto="${t.id}">
+      <span class="where-name">${esc(t.name)}</span>
+      <span class="where-value">${count(t.n)}</span><span class="where-arrow" aria-hidden="true">›</span>
+    </button></li>`;
+  const more = rows.slice(WHERE_ROWS);
   return `<div class="where ${HAZARDS[hz].css}">
-    <h3>${HAZARDS[hz].label}: Properties by Town</h3>
-    <ul>${shown.map((t) => `<li><button class="where-row" data-goto="${t.id}">
-      <span class="where-name">${esc(t.name)}${t.counties.length > 1 ? '*' : ''}</span>
-      <span class="where-value">${count(t[hz].parcels)}</span><span class="where-arrow" aria-hidden="true">›</span>
-    </button></li>`).join('')}</ul>
-    ${rows.length > WHERE_ROWS ? `<p class="fine">${rows.length - WHERE_ROWS} more towns with properties ${HAZARDS[hz].words}.</p>` : ''}
-    ${crosses ? '<p class="fine">* Whole town, including parts in other counties.</p>' : ''}
+    <h3>Properties ${cap(HAZARDS[hz].words)} by Municipality</h3>
+    <ul>${rows.slice(0, WHERE_ROWS).map(li).join('')}</ul>
+    ${more.length ? `<details class="more"><summary>Show ${more.length} More</summary><ul>${more.map(li).join('')}</ul></details>` : ''}
   </div>`;
 }
 
@@ -99,7 +94,7 @@ function countyNames(counties) {
 }
 
 function header(p) {
-  const kind = { state: 'State', county: 'County', town: 'Town' }[p.level];
+  const kind = { state: 'State', county: 'County', town: p.name.startsWith('Unincorporated ') ? 'Unincorporated Area' : 'Municipality' }[p.level];
   const where = p.level === 'town' ? `<p class="ctx">${esc(countyNames(p.counties))}</p>` : '';
   const props = p.no_parcels ? 'No property data from the state'
     : `<b>${count(p.parcels)}</b> properties`;
@@ -118,7 +113,6 @@ export function placePanel(p, places, hz) {
     <div class="panel-right">
       ${assetSection(p, hz, places.STATE.asset_fire)}
       ${whereList(p, places, hz)}
-      <p class="fine">Residents are estimates: each census block's population is spread across its properties.</p>
     </div>
   </div>`;
 }
@@ -148,6 +142,7 @@ export function finding(state, hz) {
     <p><b>${count(state[hz].parcels)}</b> properties ${h.words}</p>
     <p><b>${count(Math.round(state[hz].residents / 1000) * 1000)}</b> est. residents</p>
     <p><b>${money(state[hz].value)}</b> in property value</p>
+    <p><b>${money(state[hz].tax)}</b> est. property tax a year</p>
     ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}
     ${hz === 'flood' ? '' : '<p class="fine">45 of 64 counties measured so far.</p>'}`;
 }
@@ -180,7 +175,8 @@ export function parcelPopup(f) {
     <strong>${pct(f.properties.pf)} of its land is in the floodplain</strong></div>`;
 }
 
-export function about() {
+export function about(places) {
+  const from = (src) => countyNames(Object.values(places).filter((p) => p.level === 'county' && p.flood_source === src).map((p) => p.name).sort());
   return `<h2>About This Draft</h2>
     <h3>High Flood Risk</h3>
     <p>A property is at high flood risk when half or more of its land is in the ${FLOODPLAIN_LABEL}. This measures land, not buildings.</p>
@@ -188,6 +184,10 @@ export function about() {
     <p>A property is at high wildfire risk when half or more of its land is at or above Colorado’s 40th percentile on the Forest Service’s Risk to Homes map. This is the Forest Service’s Medium level and up, ranked within Colorado, so a place can have a different level on the Forest Service website.</p>
     <h3>Public Assets</h3>
     <p>An asset counts as at high flood risk when the 100-year floodplain is within 100 ft of it. Parks and Superfund sites count if any part touches it. Wildfire results for public assets are coming.</p>
+    <h3>Estimated Residents</h3>
+    <p>Each census block’s population is spread across its properties.</p>
+    <h3>Floodplain Maps</h3>
+    <p>Most counties use FEMA’s flood map. Where FEMA has no final map, ${from('state')} use newer Colorado state flood studies, and ${from('prelim')} uses FEMA’s draft map (2021).</p>
     <h3>Sources</h3>
     <ul>
       <li>FEMA National Flood Hazard Layer, 100-year floodplain</li>

@@ -204,7 +204,7 @@ function bindPanel() {
     const go = e.target.closest('[data-goto]');
     if (go) selectPlace(go.dataset.goto);
   });
-  $('#about-body').innerHTML = about();
+  $('#about-body').innerHTML = about(places);
   $('#info-btn').addEventListener('click', () => $('#about').showModal());
   $('#about [data-close]').addEventListener('click', () => $('#about').close());
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#panel').hidden) closePanel(); });
