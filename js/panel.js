@@ -139,8 +139,6 @@ export function assetTip(f, ready) {
   return `<div class="asset-tip"><strong>${esc(titleCase(a.n) || ASSET_TYPES[a.a])}</strong><span class="tag-${a.f}">${assetStatus(a.f, ready)}</span></div>`;
 }
 
-const noValue = (n) => (n ? ` Dollar totals leave out ${n} ${n === 1 ? 'county' : 'counties'} with no value data.` : '');
-
 export function finding(state, hz) {
   const h = HAZARDS[hz];
   const a = Object.values(state.assets).reduce((t, [n, flood, , fire = 0, both = 0]) => ({ n: t.n + n, flood: t.flood + flood, fire: t.fire + fire, both: t.both + both }), { n: 0, flood: 0, fire: 0, both: 0 });
@@ -150,7 +148,7 @@ export function finding(state, hz) {
     <p><b>${money(state[hz].value)}</b> total value of these properties</p>
     <p><b>${money(state[hz].tax)}</b> est. property tax they pay a year</p>
     ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}
-    <p class="fine">${state[hz].counties_run} of 64 counties measured so far${hz === 'fire' ? '' : ', Garfield only in part'}.${noValue(state[hz].no_value.length)}</p>`;
+    <p class="fine">${state[hz].counties_run} of 64 counties measured so far.</p>`;
 }
 
 export function legend(hz, zoom, assetsOn, riskOnly, ready) {
