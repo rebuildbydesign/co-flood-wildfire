@@ -89,7 +89,7 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .panel-left { background: var(--surface-2); padding: 16px; display: flex; flex-direction: column; gap: 10px; border-right: 2px solid var(--line); }
 .panel-right { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .place-head { border-left: 4px solid #e0e0e0; padding-left: 10px; padding-right: 28px; }
-.kind { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.kind { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .place-head h2 { margin: 2px 0; font-size: 22px; text-transform: uppercase; line-height: 1.15; }
 .ctx { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .ctx b { color: #fff; }
@@ -193,4 +193,21 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .hz-tabs button[aria-pressed=true] { border-bottom-color: var(--c); background: #111; color: #fff; }
 .hz-tabs button[aria-pressed=true] b { font-size: 26px; line-height: 1; color: var(--c-lite); }
 .a2-line { margin: 0 0 12px; font-size: 14px; color: var(--muted); } .a2-line b { color: #fff; }
-.hz-tabs button:disabled { cursor: default; opacity: .55; }
+.hz-tabs button:disabled { cursor: default; opacity: .75; }
+
+/* ---------- municipalities in a county: one row each, three counts ---------- */
+.where .a2-line { margin-bottom: 8px; }
+.where-head { display: flex; align-items: center; gap: 8px; padding: 0 9px 4px; font-size: 13px; }
+.where .where-value { flex: none; width: 52px; text-align: right; }
+.where .where-value.is-active { font-weight: 700; }
+.where-arrow { width: 8px; }
+
+/* ---------- phone: legend in Map Controls, our buttons clear of Mapbox's ---------- */
+.legend-controls { display: none; }
+@media (max-width: 760px) {
+  .legend-controls { display: block; margin-top: 14px; }
+  .finding { bottom: 42px; }
+  .info-btn { bottom: 52px; }
+}
+
+.hz-card .fine { margin-top: 8px; }

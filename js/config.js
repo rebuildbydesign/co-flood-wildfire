@@ -62,13 +62,14 @@ export const ASSET_TYPES = {
 };
 
 // Asset codes: y = flood, w = wildfire, b = both, n = neither, m = no flood map and not in wildfire land.
-export const ASSET_FLOOD = {
+// Until the wildfire results for public assets are in (ready = false), n and m speak only about flood.
+export const assetStatus = (code, ready) => ({
   b: 'High flood and wildfire risk',
   y: 'High flood risk',
   w: 'High wildfire risk',
-  n: 'Not at high risk of either',
-  m: 'Not at high wildfire risk. No FEMA flood map here.',
-};
+  n: ready ? 'Not at high risk of either' : 'Not at high flood risk',
+  m: ready ? 'Not at high wildfire risk. No flood map available here.' : 'No flood map available here',
+})[code];
 
-export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Nov 2026, or a newer state study or FEMA draft map in 7 counties with no FEMA map)';
+export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Nov 2026, or a newer state study or FEMA draft map in 7 counties with no final FEMA map)';
 

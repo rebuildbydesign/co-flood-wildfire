@@ -1,7 +1,7 @@
 // HTML for the place panel, asset popups, legend, statewide card and About box.
 // One panel component serves every level (state, county, town).
 
-import { ASSET_FLOOD, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS, ZOOM } from './config.js';
+import { assetStatus, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS, ZOOM } from './config.js';
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 
 const WHERE_ROWS = 8;
@@ -16,20 +16,22 @@ function hazardCard(p, key, active) {
   const h = { ...HAZARDS[key], css: `${HAZARDS[key].css}${key === active ? ' is-active' : ''}` };
   if (p.no_parcels) return card(h, '', 'No property data from the state');
   if (key !== 'flood' && p.not_run) return card(h, '', 'Not measured yet');
-  if (key !== 'fire' && p.no_fema) return card(h, '', 'No FEMA flood map');
+  if (key !== 'fire' && p.no_fema) return card(h, '', 'No flood map available');
   const d = p[key];
   const noValue = d.value == null;
   return card(h, `<div class="stats">
-      ${stat(count(d.parcels), `properties ${h.words} (${pct(d.share)})`)}
-      ${stat(noValue ? 'No value data' : money(d.value), 'property value')}
-      ${stat(noValue ? 'No value data' : money(d.tax), 'est. property tax a year')}
-      ${stat(count(d.residents), 'est. residents')}
+      ${stat(count(d.parcels), `properties ${h.words}${d.share == null ? '' : ` (${pct(d.share)})`}`)}
+      ${stat(noValue ? 'No value data' : money(d.value), 'total value of these properties')}
+      ${stat(noValue ? 'No value data' : money(d.tax), 'est. property tax they pay a year')}
+      ${stat(count(d.residents), 'est. residents living there')}
     </div>
-    ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so value and tax are low.</p>' : ''}`);
+    ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so these dollar totals are too low.</p>' : ''}
+    ${key !== 'fire' && p.partial_fema ? '<p class="fine">FEMA’s flood map covers only the area around Silt, so this count is low.</p>' : ''}`);
 }
 
-const assetRows = (p) => Object.entries(p.assets).map(([type, [total, flood, , fire = 0, both = 0]]) =>
-  ({ type, name: ASSET_TYPES[type], total, flood, fire, both }));
+// Where FEMA mapped only part of a place, flood and both count out of the assets inside the mapped part.
+const assetRows = (p, hz) => Object.entries(p.assets).map(([type, [total, flood, noMap, fire = 0, both = 0]]) =>
+  ({ type, name: ASSET_TYPES[type], total: hz !== 'fire' && p.partial_fema ? total - noMap : total, flood, fire, both })).filter((r) => r.total);
 const addUp = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
 const SHOWN = 6;
 
@@ -40,14 +42,14 @@ const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
 function assetSection(p, picked, ready) {
   const hz = ready ? picked : 'flood';
   const h = HAZARDS[hz];
-  const all = assetRows(p);
+  const all = assetRows(p, hz);
   if (!all.length) return '<div class="assets"><h3>Public Assets at High Risk</h3><p class="gap">No public assets in our list here.</p></div>';
   const total = addUp(all, 'total');
   const gap = (k) => k !== 'fire' && p.no_fema;
   const tabs = `<div class="hz-tabs" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) =>
-    `<button class="${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"${ready || k === 'flood' ? '' : ' disabled'}><b>${!ready && k !== 'flood' ? 'Soon' : gap(k) ? 'No Map' : pct(addUp(all, k) / total)}</b>${SHORT[k]}</button>`).join('')}</div>`;
+    `<button class="${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"${ready || k === 'flood' ? '' : ' disabled'}><b>${!ready && k !== 'flood' ? 'Soon' : gap(k) ? 'No Map' : pct(addUp(assetRows(p, k), k) / addUp(assetRows(p, k), 'total'))}</b>${SHORT[k]}</button>`).join('')}</div>`;
   const head = `<div class="assets one-hz ${h.css}"><h3>Public Assets ${cap(h.words)}</h3>${tabs}`;
-  if (gap(hz)) return `${head}<p class="gap">No FEMA flood map here, so flood risk is unknown.</p></div>`;
+  if (gap(hz)) return `${head}<p class="gap">No flood map available here, so flood risk is unknown.</p></div>`;
   const rows = all.filter((r) => r[hz] > 0).sort((a, b) => b[hz] - a[hz] || a.total - b.total);
   const none = all.filter((r) => !r[hz]);
   const li = (r) => `<li class="bar-row"><span class="bar-name">${r.name}</span><span class="bar-value">${count(r[hz])} of ${count(r.total)}</span>
@@ -56,7 +58,7 @@ function assetSection(p, picked, ready) {
   const top = new Set([...pinned, ...rows.filter((r) => !pinned.includes(r)).slice(0, SHOWN - pinned.length)]);
   const more = rows.filter((r) => !top.has(r));
   return `${head}
-    <p class="a2-line"><b>${count(addUp(all, hz))}</b> of ${count(total)} public assets are ${h.words}.</p>
+    <p class="a2-line"><b>${count(addUp(all, hz))}</b> of ${count(total)} public assets ${hz !== 'fire' && p.partial_fema ? 'in the part FEMA has mapped ' : ''}are ${h.words}.</p>
     <ul class="bars">${rows.filter((r) => top.has(r)).map(li).join('')}</ul>
     ${more.length || none.length ? `<details class="more"><summary>Show ${more.length + none.length} More</summary><ul class="bars">${more.map(li).join('')}</ul>
       ${none.length ? `<p class="fine">None ${h.words}: ${none.map((r) => `${r.name} (0 of ${count(r.total)})`).join(', ')}.</p>` : ''}</details>` : ''}</div>`;
@@ -64,21 +66,25 @@ function assetSection(p, picked, ready) {
 
 const cap = (w) => w.replace('at high', 'at High').replace('flood risk', 'Flood Risk').replace('wildfire risk', 'Wildfire Risk').replace('risk of both', 'Risk of Both');
 
-// Counts only the part of each municipality inside this county, so the list adds up to the county's card.
+// Every municipality in the county with all three counts, most at risk first for the hazard picked.
+// Counts only the part of each municipality inside this county, so the list adds up to the county's cards.
 function whereList(p, places, hz) {
-  if (p.level !== 'county' || p[hz].parcels == null) return '';
-  const i = Object.keys(HAZARDS).indexOf(hz); // by_town holds [flood, fire, both]
-  const rows = Object.entries(p.by_town).map(([id, n]) => ({ id, name: places[id].name, n: n[i] }))
-    .filter((t) => t.n > 0)
-    .sort((a, b) => b.n - a.n);
-  if (!rows.length) return '';
-  const li = (t) => `<li><button class="where-row" data-goto="${t.id}">
+  if (p.level !== 'county') return '';
+  const keys = Object.keys(HAZARDS); // by_town holds [flood, fire, both]
+  const i = keys.indexOf(hz);
+  const rows = Object.entries(p.by_town).map(([id, n]) => ({ id, name: places[id].name, n }))
+    .sort((a, b) => (b.n[i] ?? 0) - (a.n[i] ?? 0) || a.name.localeCompare(b.name));
+  const col = (k, text) => `<span class="where-value ${HAZARDS[k].css}${k === hz ? ' is-active' : ''}">${text}</span>`;
+  const say = (t) => `${t.name}. Properties: ${keys.map((k, x) => `${t.n[x] == null ? 'no number' : count(t.n[x])} ${HAZARDS[k].words}`).join(', ')}`;
+  const li = (t) => `<li><button class="where-row" data-goto="${t.id}" aria-label="${esc(p.no_parcels ? t.name : say(t))}">
       <span class="where-name">${esc(t.name)}</span>
-      <span class="where-value">${count(t.n)}</span><span class="where-arrow" aria-hidden="true">›</span>
+      ${p.no_parcels ? '' : keys.map((k, x) => col(k, count(t.n[x]))).join('')}<span class="where-arrow" aria-hidden="true">›</span>
     </button></li>`;
   const more = rows.slice(WHERE_ROWS);
-  return `<div class="where ${HAZARDS[hz].css}">
-    <h3>Properties ${cap(HAZARDS[hz].words)} by Municipality</h3>
+  return `<div class="where">
+    <h3>Municipalities in ${esc(p.name)}</h3>
+    ${p.no_parcels ? '' : `<p class="a2-line">Number of properties at high risk. Select a place to see more.</p>
+    <div class="where-head" aria-hidden="true"><span class="where-name"></span>${keys.map((k) => col(k, SHORT[k])).join('')}<span class="where-arrow"></span></div>`}
     <ul>${rows.slice(0, WHERE_ROWS).map(li).join('')}</ul>
     ${more.length ? `<details class="more"><summary>Show ${more.length} More</summary><ul>${more.map(li).join('')}</ul></details>` : ''}
   </div>`;
@@ -114,34 +120,37 @@ export function placePanel(p, places, hz) {
   </div>`;
 }
 
-export function assetPopup(f) {
+export function assetPopup(f, ready) {
   const a = f.properties;
+  const kind = (a.t || '').replace(/^(Bridge|Culvert) - /, '$1 condition: ');
   const place = [titleCase(a.mu), a.c && `${a.c} County`].filter(Boolean).join(', ');
   return `<div class="asset-pop">
     <span class="kind">${ASSET_TYPES[a.a] || a.a}</span>
     <strong>${esc(titleCase(a.n) || 'Unnamed')}</strong>
-    ${a.t ? `<span>${esc(a.t)}</span>` : ''}
+    ${kind ? `<span>${esc(kind)}</span>` : ''}
     ${a.ad ? `<span>${esc(titleCase(a.ad))}</span>` : ''}
     ${place ? `<span>${esc(place)}</span>` : ''}
-    <span class="flood-tag tag-${a.f}">${ASSET_FLOOD[a.f]}</span>
+    <span class="flood-tag tag-${a.f}">${assetStatus(a.f, ready)}</span>
   </div>`;
 }
 
-export function assetTip(f) {
+export function assetTip(f, ready) {
   const a = f.properties;
-  return `<div class="asset-tip"><strong>${esc(titleCase(a.n) || ASSET_TYPES[a.a])}</strong><span class="tag-${a.f}">${ASSET_FLOOD[a.f]}</span></div>`;
+  return `<div class="asset-tip"><strong>${esc(titleCase(a.n) || ASSET_TYPES[a.a])}</strong><span class="tag-${a.f}">${assetStatus(a.f, ready)}</span></div>`;
 }
+
+const noValue = (n) => (n ? ` Dollar totals leave out ${n} ${n === 1 ? 'county' : 'counties'} with no value data.` : '');
 
 export function finding(state, hz) {
   const h = HAZARDS[hz];
   const a = Object.values(state.assets).reduce((t, [n, flood, , fire = 0, both = 0]) => ({ n: t.n + n, flood: t.flood + flood, fire: t.fire + fire, both: t.both + both }), { n: 0, flood: 0, fire: 0, both: 0 });
   return `<div class="card-label">Statewide, ${h.label}</div>
     <p><b>${count(state[hz].parcels)}</b> properties ${h.words}</p>
-    <p><b>${count(Math.round(state[hz].residents / 1000) * 1000)}</b> est. residents</p>
-    <p><b>${money(state[hz].value)}</b> in property value</p>
-    <p><b>${money(state[hz].tax)}</b> est. property tax a year</p>
+    <p><b>${count(Math.round(state[hz].residents / 1000) * 1000)}</b> est. residents living there</p>
+    <p><b>${money(state[hz].value)}</b> total value of these properties</p>
+    <p><b>${money(state[hz].tax)}</b> est. property tax they pay a year</p>
     ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}
-    ${hz === 'flood' ? '' : '<p class="fine">45 of 64 counties measured so far.</p>'}`;
+    <p class="fine">${state[hz].counties_run} of 64 counties measured so far${hz === 'fire' ? '' : ', Garfield only in part'}.${noValue(state[hz].no_value.length)}</p>`;
 }
 
 export function legend(hz, zoom, assetsOn, riskOnly, ready) {
@@ -154,17 +163,17 @@ export function legend(hz, zoom, assetsOn, riskOnly, ready) {
     <ul class="legend-list">${h.ramp.colors.map((c, i) => li('sw', h.ramp.labels[i], `background:${c}`)).join('')}
       ${li('sw sw-hatch', 'No property data from the state')}
       ${hz === 'flood' ? '' : li('sw sw-notrun', 'Wildfire not measured yet')}
-      ${hz === 'fire' ? '' : li('sw sw-dots', 'No FEMA flood map')}
+      ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}
       ${zoomed}</ul>
     ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
       ${!ready || hz === 'flood' || (!riskOnly && hz === 'fire') || (!riskOnly && hz === 'both') ? li('dot dot-y', 'High flood risk') : ''}
       ${ready && (hz === 'fire' || !riskOnly) ? li('dot dot-y dot-w', 'High wildfire risk') : ''}${ready ? li('dot dot-y dot-b', 'High flood and wildfire risk') : ''}
-      ${riskOnly ? '' : li('dot dot-n', ready ? 'Not at high risk' : 'Not at high flood risk') + li('dot dot-m', 'No FEMA flood map')}</ul>` : ''}`;
+      ${riskOnly ? '' : li('dot dot-n', ready ? 'Not at high risk' : 'Not at high flood risk') + li('dot dot-m', 'No flood map available')}</ul>` : ''}`;
 }
 
 export function firePopup(f) {
   return `<div class="asset-pop"><span class="kind">${f.properties.b ? 'Property at High Risk of Both' : FIRE_WORDS.title}</span>
-    <strong>${f.properties.b ? 'High flood risk and high wildfire risk' : 'Half or more of its land is at medium or higher wildfire risk'}</strong></div>`;
+    <strong>${f.properties.b ? 'High flood risk and high wildfire risk' : 'Half or more of its land is at the Forest Service’s Medium level or higher, ranked within Colorado. We call this high wildfire risk.'}</strong></div>`;
 }
 
 export function parcelPopup(f) {
@@ -188,7 +197,7 @@ export function about(places) {
     <h3>Sources</h3>
     <ul>
       <li>FEMA National Flood Hazard Layer, 100-year floodplain</li>
-      <li>Colorado state flood studies (CWCB) and a FEMA draft map, for 7 counties with no FEMA map</li>
+      <li>Colorado state flood studies (CWCB) and a FEMA draft map, for 7 counties with no final FEMA map</li>
       <li>USDA Forest Service, Wildfire Risk to Communities: Risk to Homes (2024)</li>
       <li>State of Colorado public parcels and county assessor values</li>
       <li>US Census 2020 blocks, for estimated residents</li>
@@ -196,5 +205,6 @@ export function about(places) {
       <li>Public assets: federal, state and Trust for Public Land datasets</li>
     </ul>
     <h3>Gaps</h3>
-    <p>5 counties have no property data. 11 counties have no flood map. Wildfire is not measured yet in 14 counties. Gaps are shown as patterns, never as zero risk.</p>`;
+    <p>5 counties have no property data. 11 counties have no flood map available, and in Garfield County FEMA’s map covers only the area around Silt. Wildfire is not measured yet in 14 counties. Gaps are shown as patterns, never as zero risk.</p>
+    <p>Dollar totals leave out counties with no value data. For flood, that is ${countyNames(places.STATE.flood.no_value)}. For wildfire, it is ${countyNames(places.STATE.fire.no_value)}. Most values are also missing in ${countyNames(Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name))}.</p>`;
 }

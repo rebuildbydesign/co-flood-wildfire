@@ -46,7 +46,30 @@ function closePanel() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 
-function selectPlace(id, { fit = true } = {}) {
+// The part of the map the open popup leaves free, in map pixels.
+function freeArea() {
+  const m = $('#map').getBoundingClientRect();
+  const p = $('#panel').getBoundingClientRect();
+  return isMobile() ? { x0: 20, x1: m.width - 20, y0: 20, y1: p.top - m.top - 20 } : { x0: 20, x1: p.left - m.left - 20, y0: 20, y1: m.height - 20 };
+}
+
+// Keeps the zoom and slides the map until the place (or, if it is too big, the spot clicked) is clear of the popup.
+function slideIntoView([sw, ne], at) {
+  const a = map.project(sw), b = map.project(ne), f = freeArea();
+  if (a.x >= f.x0 && b.x <= f.x1 && b.y >= f.y0 && a.y <= f.y1) return;
+  const fits = b.x - a.x <= f.x1 - f.x0 && a.y - b.y <= f.y1 - f.y0;
+  const c = fits ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : map.project(at);
+  const half = fits ? { x: (b.x - a.x) / 2, y: (a.y - b.y) / 2 } : { x: 0, y: 0 };
+  const clamp = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(Math.max(v, lo), hi));
+  map.panBy([c.x - clamp(c.x, f.x0 + half.x, f.x1 - half.x), c.y - clamp(c.y, f.y0 + half.y, f.y1 - half.y)], { duration: 600 });
+}
+
+function closeControls() {
+  $('#sidebar').classList.remove('open');
+  $('#sidebar-toggle').setAttribute('aria-expanded', 'false');
+}
+
+function selectPlace(id, { fit = true, at } = {}) {
   const level = places[id]?.level;
   if (!level || level === 'state') return;
   if (level !== state.view) setView(level, { keepPanel: true });
@@ -55,10 +78,11 @@ function selectPlace(id, { fit = true } = {}) {
   $('#place-select').value = id;
   openPanel(id);
   history.replaceState(null, '', `#${id}`);
-  if (fit) {
-    const feature = shapes[state.view].features.find((f) => f.properties.PLACE_ID === id);
-    map.fitBounds(bbox(feature.geometry), { padding: mapPadding(), maxZoom: 12, duration: 800 });
-  }
+  closeControls(); // phones: show the popup, not the controls on top of it
+  if (!fit) return;
+  const feature = shapes[state.view].features.find((f) => f.properties.PLACE_ID === id);
+  if (fit === 'slide') slideIntoView(bbox(feature.geometry), at);
+  else map.fitBounds(bbox(feature.geometry), { padding: mapPadding(), maxZoom: 12, duration: 800 });
 }
 
 // ---------- sidebar ----------
@@ -81,6 +105,7 @@ function setView(view, { keepPanel = false } = {}) {
 
 function fillAssetTypes() {
   const total = (code) => places.STATE.assets[code]?.[0] ?? 0;
+  if (!places.STATE.asset_fire) $('#risk-only-label').textContent = 'Only Assets at High Flood Risk';
   $('#asset-type-list').innerHTML = Object.entries(ASSET_TYPES).map(([code, label]) =>
     `<label class="check"><input type="checkbox" value="${code}" checked>${label}<span class="check-count">${count(total(code))}</span></label>`).join('');
 }
@@ -95,7 +120,9 @@ function updateAssets() {
 }
 
 function updateLegend() {
-  $('#legend').innerHTML = legend(state.hazard, map.getZoom(), state.assetsOn, state.riskOnly, places.STATE.asset_fire);
+  const html = legend(state.hazard, map.getZoom(), state.assetsOn, state.riskOnly, places.STATE.asset_fire);
+  $('#legend').innerHTML = html;
+  $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
 
 function setHazard(hazard) {
@@ -145,7 +172,7 @@ function updateHoverTip(e) {
   const f = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ['assets'] })[0];
   if (!f) { hoverTip?.remove(); hoverTip = null; return; }
   hoverTip ??= new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-pop hover-pop' });
-  hoverTip.setLngLat(f.geometry.coordinates).setHTML(assetTip(f)).addTo(map);
+  hoverTip.setLngLat(f.geometry.coordinates).setHTML(assetTip(f, places.STATE.asset_fire)).addTo(map);
 }
 
 function bindMap() {
@@ -153,13 +180,13 @@ function bindMap() {
 
   map.on('click', (e) => {
     const asset = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ASSET_LAYERS })[0];
-    if (asset) { hoverTip?.remove(); hoverTip = null; return showPopup(e.lngLat, assetPopup(asset)); }
+    if (asset) { hoverTip?.remove(); hoverTip = null; return showPopup(e.lngLat, assetPopup(asset, places.STATE.asset_fire)); }
     const fire = map.queryRenderedFeatures(e.point, { layers: ['fire', 'both'] })[0];
     if (fire) return showPopup(e.lngLat, firePopup(fire));
     const parcel = map.queryRenderedFeatures(e.point, { layers: ['parcels'] })[0];
     if (parcel) return showPopup(e.lngLat, parcelPopup(parcel));
     const place = map.queryRenderedFeatures(e.point, { layers: fills() })[0];
-    if (place) selectPlace(place.properties.PLACE_ID, { fit: false });
+    if (place) selectPlace(place.properties.PLACE_ID, { fit: 'slide', at: e.lngLat });
   });
 
   map.on('mousemove', (e) => {
@@ -185,14 +212,15 @@ function bindMap() {
 function bindGeocoder() {
   const geocoder = new MapboxGeocoder({
     accessToken: MAPBOX_TOKEN, mapboxgl, marker: true, countries: 'us',
-    bbox: CO_BOUNDS.flat(), placeholder: 'Search an Address',
+    bbox: CO_BOUNDS.flat(), placeholder: 'Search an Address', flyTo: false, // we place the pin clear of the popup ourselves
   });
   $('#geocoder').appendChild(geocoder.onAdd(map));
   geocoder.on('result', ({ result }) => {
     const pt = result.center;
     const hit = shapes[state.view].features.find((f) => containsPoint(f.geometry, pt));
     if (hit) selectPlace(hit.properties.PLACE_ID, { fit: false });
-    map.flyTo({ center: pt, zoom: 13, padding: mapPadding() });
+    const m = $('#map').getBoundingClientRect(), f = hit ? freeArea() : { x0: 0, x1: m.width, y0: 0, y1: m.height };
+    map.flyTo({ center: pt, zoom: 13, offset: [(f.x0 + f.x1 - m.width) / 2, (f.y0 + f.y1 - m.height) / 2] });
   });
 }
 
@@ -216,7 +244,7 @@ async function init() {
   mapboxgl.accessToken = MAPBOX_TOKEN;
   map = new mapboxgl.Map({
     container: 'map', style: BASEMAP, bounds: CO_BOUNDS, projection: 'mercator',
-    fitBoundsOptions: { padding: isMobile() ? 20 : { top: 40, bottom: 40, left: 40, right: 330 } }, // clear of the statewide card attributionControl: true,
+    fitBoundsOptions: { padding: isMobile() ? { top: 50, bottom: 300, left: 20, right: 20 } : { top: 40, bottom: 40, left: 40, right: 330 } }, // clear of the statewide card attributionControl: true,
   });
   map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
   window.coMap = map; // handle for automated render checks
