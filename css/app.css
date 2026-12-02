@@ -69,9 +69,12 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .legend-list li { display: flex; align-items: center; gap: 8px; }
 .sw { width: 18px; height: 12px; flex: none; }
 .sw-hatch { background: repeating-linear-gradient(45deg, #26292b 0 3px, #6d7275 3px 4.5px); }
-.sw-dots { background: #1c3045 radial-gradient(circle, #a5d5f1 1.2px, transparent 1.4px) 0 0 / 6px 6px; }
-.sw-floodplain { background: rgba(58,127,195,.6); }
+.sw-dots { background: #26292b radial-gradient(circle, #a5d5f1 1.2px, transparent 1.4px) 0 0 / 6px 6px; }
+.sw-floodplain { background: var(--flood); }
 .sw-parcel { background: var(--flood-lite); }
+.sw-fire { background: var(--fire); }
+.sw-both { background: var(--both-lite); }
+.legend-note { margin: 8px 0 0; font-size: 13px; color: #ddd; }
 .dot { width: 10px; height: 10px; border-radius: 50%; margin: 0 4px; flex: none; }
 .dot-y { width: 13px; height: 13px; margin: 0 2.5px; background: var(--flood-lite); border: 1.5px solid #fff; }
 .dot-n { width: 8px; height: 8px; margin: 0 5px; background: #5f6468; border: 1px solid #000; }

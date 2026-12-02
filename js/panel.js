@@ -1,7 +1,7 @@
 // HTML for the place panel, asset popups, legend, statewide card and About box.
 // One panel component serves every level (state, county, town).
 
-import { assetStatus, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS, ZOOM } from './config.js';
+import { assetStatus, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS } from './config.js';
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 
 const WHERE_ROWS = 8;
@@ -151,18 +151,18 @@ export function finding(state, hz) {
     <p class="fine">${state[hz].counties_run} of 64 counties measured so far.</p>`;
 }
 
-export function legend(hz, zoom, assetsOn, riskOnly, ready) {
+export function legend(hz, assetsOn, riskOnly, ready) {
   const h = HAZARDS[hz];
   const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${text}</li>`;
-  const zoomed = { flood: zoom >= ZOOM.floodplain ? li('sw sw-floodplain', '100-year floodplain') + li('sw sw-parcel', 'Property at high flood risk') : '',
-    fire: zoom >= ZOOM.parcels ? li('sw', FIRE_WORDS.title, 'background:#f27407') : '',
-    both: zoom >= ZOOM.parcels ? li('sw', 'Property at high risk of both', 'background:#c9b6ff') : '' }[hz];
-  return `<div class="legend-title">${h.ramp.title}</div>
-    <ul class="legend-list">${h.ramp.colors.map((c, i) => li('sw', h.ramp.labels[i], `background:${c}`)).join('')}
+  const risk = { flood: li('sw sw-parcel', 'Property at high flood risk') + li('sw sw-floodplain', '100-year floodplain'),
+    fire: li('sw sw-fire', 'Property at high wildfire risk'),
+    both: li('sw sw-both', 'Property at high risk of both') }[hz];
+  return `<div class="legend-title">${h.label}</div>
+    <ul class="legend-list">${risk}
       ${li('sw sw-hatch', 'No property data from the state')}
       ${hz === 'flood' ? '' : li('sw sw-notrun', 'Wildfire not measured yet')}
-      ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}
-      ${zoomed}</ul>
+      ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}</ul>
+    ${hz === 'fire' ? '<p class="legend-note">Large parcels look bigger than their share of properties.</p>' : ''}
     ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
       ${!ready || hz === 'flood' || (!riskOnly && hz === 'fire') || (!riskOnly && hz === 'both') ? li('dot dot-y', 'High flood risk') : ''}
       ${ready && (hz === 'fire' || !riskOnly) ? li('dot dot-y dot-w', 'High wildfire risk') : ''}${ready ? li('dot dot-y dot-b', 'High flood and wildfire risk') : ''}

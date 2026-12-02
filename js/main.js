@@ -1,6 +1,6 @@
 // Wires the sidebar, map and panel together. All numbers come prebuilt from data/.
 
-import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS } from './config.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
 import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showHazard, showView } from './layers.js';
@@ -120,7 +120,7 @@ function updateAssets() {
 }
 
 function updateLegend() {
-  const html = legend(state.hazard, map.getZoom(), state.assetsOn, state.riskOnly, places.STATE.asset_fire);
+  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire);
   $('#legend').innerHTML = html;
   $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
@@ -206,7 +206,6 @@ function bindMap() {
   });
   map.getCanvas().addEventListener('mouseleave', () => { hoverTip?.remove(); hoverTip = null; });
 
-  map.on('zoomend', updateLegend);
 }
 
 function bindGeocoder() {

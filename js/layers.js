@@ -1,7 +1,7 @@
 // Map sources and layers. Draw order, bottom to top:
-// place shading -> gap patterns -> floodplain -> parcels -> place lines -> asset shapes -> asset points.
+// clickable places (no fill) -> gap patterns -> floodplain -> parcels -> place lines -> asset shapes -> asset points.
 
-import { ASSET_TYPES, COLORS, HAZARDS, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, CO_BOUNDS, COLORS, HAZARDS, VIEWS, ZOOM } from './config.js';
 
 const TILE_ROOT = new URL('../tiles/', import.meta.url).href;
 const tiles = (name) => [`${TILE_ROOT}${name}/{z}/{x}/{y}.pbf`];
@@ -48,11 +48,8 @@ function addPatterns(map) {
   map.addImage('dots', dots.image, { pixelRatio: dots.ratio });
 }
 
-const rampColor = ({ prop, ramp }) => ['step', ['get', prop], ramp.colors[0],
-  ...ramp.stops.flatMap((s, i) => [s, ramp.colors[i + 1]])];
-
 const fadeWithZoom = (high, low) =>
-  ['interpolate', ['linear'], ['zoom'], ZOOM.placesFade[0], high, ZOOM.placesFade[1], low];
+  ['interpolate', ['linear'], ['zoom'], ZOOM.gapsFade[0], high, ZOOM.gapsFade[1], low];
 
 function addPlaceLayers(map, view, data, before) {
   const src = `places-${view}`;
@@ -61,7 +58,7 @@ function addPlaceLayers(map, view, data, before) {
   map.addLayer({
     id: `${src}-fill`, type: 'fill', source: src, layout: vis,
     filter: ['!=', ['get', 'gap'], 'no_parcels'],
-    paint: { 'fill-color': rampColor(HAZARDS.flood), 'fill-opacity': fadeWithZoom(0.88, 0.12) },
+    paint: { 'fill-color': '#000000', 'fill-opacity': 0 }, // invisible: only there to hover and click
   }, before);
   map.addLayer({
     id: `${src}-noparcels`, type: 'fill', source: src, layout: vis,
@@ -80,32 +77,40 @@ function addPlaceLayers(map, view, data, before) {
   }, before);
 }
 
+// Outline widths [normal, hovered] at zoom 6 and zoom 11. Towns are small, so theirs start thinner.
+const LINE = { county: [[0.9, 2.4], [1.8, 3.2]], town: [[0.5, 1.8], [1.5, 3]] };
+const hoverWidth = (normal, hover) => ['case', ['boolean', ['feature-state', 'hover'], false], hover, normal];
+
 function addPlaceLines(map, view, before) {
   const src = `places-${view}`;
   const vis = { visibility: view === 'county' ? 'visible' : 'none' };
   map.addLayer({
     id: `${src}-line`, type: 'line', source: src, layout: vis,
     paint: {
-      'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#d9d9d9', '#55595c'],
-      'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.6, 0.6],
+      'line-color': COLORS.outline,
+      ...(view === 'town' && { 'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.35], 9, 1] }),
+      'line-width': ['interpolate', ['linear'], ['zoom'], 6, hoverWidth(...LINE[view][0]), 11, hoverWidth(...LINE[view][1])],
     },
   }, before);
   map.addLayer({
     id: `${src}-selected`, type: 'line', source: src, layout: vis,
     filter: ['==', ['get', 'PLACE_ID'], ''],
-    paint: { 'line-color': COLORS.selected, 'line-width': 2.5 },
+    paint: { 'line-color': COLORS.selected, 'line-width': 4 },
   }, before);
 }
 
 function addHazardLayers(map, before) {
-  map.addSource('floodplain', { type: 'vector', tiles: tiles('floodplain'), minzoom: 7, maxzoom: 12 });
+  map.addSource('floodplain', { type: 'vector', tiles: tiles('floodplain'), minzoom: 4, maxzoom: 12, bounds: CO_BOUNDS.flat() });
   map.addLayer({
     id: 'floodplain', type: 'fill', source: 'floodplain', 'source-layer': 'floodplain',
-    minzoom: ZOOM.floodplain,
-    paint: { 'fill-color': COLORS.flood, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.35, 13, 0.55] },
+    paint: { 'fill-color': COLORS.flood, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 0.55] },
   }, before);
 
-  map.addSource('parcels', { type: 'vector', tiles: tiles('parcels'), minzoom: 10, maxzoom: 13 });
+  map.addSource('parcels', { type: 'vector', tiles: tiles('parcels'), minzoom: 4, maxzoom: 13, bounds: CO_BOUNDS.flat() });
+  map.addLayer({
+    id: 'parcels-far', type: 'fill', source: 'parcels', 'source-layer': 'parcels', maxzoom: ZOOM.parcels,
+    paint: { 'fill-color': COLORS.floodLite, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 11, 0.75] },
+  }, before);
   map.addLayer({
     id: 'parcels', type: 'fill', source: 'parcels', 'source-layer': 'parcels',
     minzoom: ZOOM.parcels,
@@ -118,8 +123,12 @@ function addHazardLayers(map, before) {
   }, before);
 
   // Every property at wildfire risk; b = 1 when it is also at high flood risk.
-  map.addSource('fire', { type: 'vector', tiles: tiles('fire'), minzoom: 10, maxzoom: 13 });
+  map.addSource('fire', { type: 'vector', tiles: tiles('fire'), minzoom: 4, maxzoom: 13, bounds: CO_BOUNDS.flat() });
   const off = { visibility: 'none' };
+  map.addLayer({
+    id: 'fire-far', type: 'fill', source: 'fire', 'source-layer': 'fire', maxzoom: ZOOM.parcels, layout: off,
+    paint: { 'fill-color': COLORS.fire, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 11, 0.6] },
+  }, before);
   map.addLayer({
     id: 'fire', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: off,
     paint: { 'fill-color': COLORS.fire, 'fill-opacity': 0.6 },
@@ -128,6 +137,17 @@ function addHazardLayers(map, before) {
     id: 'fire-line', type: 'line', source: 'fire', 'source-layer': 'fire', minzoom: 13, layout: off,
     paint: { 'line-color': '#0c0d0e', 'line-width': 0.5 },
   }, before);
+  // Few and tiny statewide, so a thin outline in the same colour keeps them visible.
+  map.addLayer({
+    id: 'both-far', type: 'fill', source: 'fire', 'source-layer': 'fire', maxzoom: ZOOM.parcels, layout: off,
+    filter: ['==', ['get', 'b'], 1],
+    paint: { 'fill-color': COLORS.bothLite, 'fill-opacity': 1 },
+  }, before);
+  map.addLayer({
+    id: 'both-far-line', type: 'line', source: 'fire', 'source-layer': 'fire', maxzoom: ZOOM.parcels, layout: off,
+    filter: ['==', ['get', 'b'], 1],
+    paint: { 'line-color': COLORS.bothLite, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 11, 0] },
+  }, before);
   map.addLayer({
     id: 'both', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: off,
     filter: ['==', ['get', 'b'], 1],
@@ -135,21 +155,20 @@ function addHazardLayers(map, before) {
   }, before);
 }
 
-// Swap the shading, gap patterns and zoomed-in layers for one hazard.
+// Swap the gap patterns and risk layers for one hazard.
 export function showHazard(map, hazard) {
   const h = HAZARDS[hazard];
   for (const v of Object.keys(VIEWS)) {
     const gap = ['get', h.gap];
-    map.setPaintProperty(placeLayer(v, 'fill'), 'fill-color', rampColor(h));
     map.setFilter(placeLayer(v, 'fill'), ['!', ['in', gap, ['literal', ['no_parcels', 'not_run']]]]);
     map.setFilter(placeLayer(v, 'noparcels'), ['==', gap, 'no_parcels']);
     map.setFilter(placeLayer(v, 'notrun'), ['==', gap, 'not_run']);
     map.setFilter(placeLayer(v, 'nofema'), ['==', gap, 'no_fema']);
   }
   const show = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  for (const id of ['floodplain', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
-  for (const id of ['fire', 'fire-line']) show(id, hazard === 'fire');
-  show('both', hazard === 'both');
+  for (const id of ['floodplain', 'parcels-far', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
+  for (const id of ['fire-far', 'fire', 'fire-line']) show(id, hazard === 'fire');
+  for (const id of ['both-far', 'both-far-line', 'both']) show(id, hazard === 'both');
 }
 
 const assetColor = ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, 'n', COLORS.assetNo, 'transparent'];
@@ -159,11 +178,11 @@ function addAssetLayers(map) {
   const hidden = { visibility: 'none' };
   map.addSource('asset-shapes', { type: 'vector', tiles: tiles('shapes'), minzoom: 6, maxzoom: 12 });
   map.addLayer({
-    id: 'asset-shapes-fill', type: 'fill', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.floodplain,
+    id: 'asset-shapes-fill', type: 'fill', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.assetShapes,
     paint: { 'fill-color': assetColor, 'fill-opacity': 0.12 },
   });
   map.addLayer({
-    id: 'asset-shapes-line', type: 'line', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.floodplain,
+    id: 'asset-shapes-line', type: 'line', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.assetShapes,
     paint: { 'line-color': ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, '#9aa0a4'], 'line-width': 1.5 },
   });
 

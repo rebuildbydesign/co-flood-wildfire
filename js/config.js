@@ -13,33 +13,20 @@ export const COLORS = {
   flood: '#3a7fc3', floodLite: '#a5d5f1',
   hatchBg: '#26292b', hatchLine: '#6d7275',
   fire: '#f27407', fireLite: '#ffa45c', both: '#8b5cf6', bothLite: '#c9b6ff',
-  assetNo: '#5f6468', outline: '#0c0d0e', selected: '#ffffff',
-};
-
-// Share of properties at high flood risk. Upper bounds per class.
-export const FLOOD_RAMP = {
-  title: 'Share of Properties at High Flood Risk',
-  stops: [0.01, 0.03, 0.10],
-  colors: ['#1c3045', '#2a5784', '#3a7fc3', '#a5d5f1'], // brighter = more (dark = more blended into the basemap)
-  labels: ['Under 1%', '1–3%', '3–10%', '10%+'],
+  assetNo: '#5f6468', outline: '#ffffff', selected: '#ffffff',
 };
 
 // One wildfire threshold: medium or higher (Colorado 40th percentile and up) on half or more of the land.
 export const FIRE_WORDS = { one: 'at High Wildfire Risk', low: 'at high wildfire risk', title: 'Property at High Wildfire Risk' };
 
 export const HAZARDS = {
-  flood: { label: 'Current Flood Risk', css: 'hz-flood', prop: 'share', gap: 'gap', ramp: FLOOD_RAMP, dots: '#a5d5f1', words: 'at high flood risk' },
-  fire: {
-    label: 'Current Wildfire Risk', css: 'hz-fire', prop: 'fs', gap: 'fg', dots: '#ffa45c', words: FIRE_WORDS.low,
-    ramp: { title: `Share of Properties ${FIRE_WORDS.one}`, stops: [0.10, 0.25, 0.40], colors: ['#3a2418', '#7d3a12', '#c2560c', '#f28a07'], labels: ['Under 10%', '10–25%', '25–40%', '40%+'] },
-  },
-  both: {
-    label: 'Current Flood x Wildfire Risk', css: 'hz-both', prop: 'bc', gap: 'bg', dots: '#c9b6ff', words: 'at high risk of both',
-    ramp: { title: 'Properties at High Risk of Both', stops: [1, 100, 500], colors: ['#241a33', '#46306b', '#6f4bb0', '#a98bf0'], labels: ['None', '1–99', '100–499', '500+'] },
-  },
+  flood: { label: 'Current Flood Risk', css: 'hz-flood', gap: 'gap', words: 'at high flood risk' },
+  fire: { label: 'Current Wildfire Risk', css: 'hz-fire', gap: 'fg', words: FIRE_WORDS.low },
+  both: { label: 'Current Flood x Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at high risk of both' },
 };
 
-export const ZOOM = { parcels: 11, floodplain: 9, placesFade: [9, 12] };
+// parcels: from here each property is its own shape and can be clicked; before it, tiles are merged and simplified.
+export const ZOOM = { parcels: 11, assetShapes: 9, gapsFade: [9, 12] };
 
 export const ASSET_TYPES = {
   AIRPORT: 'Airports',
