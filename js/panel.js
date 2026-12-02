@@ -33,9 +33,8 @@ const assetRows = (p) => Object.entries(p.assets).map(([type, [total, flood, , f
 const addUp = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
 const SHOWN = 6;
 
-// Public assets for one hazard, highest share first. Types with fewer than 10 go last with no percent.
+// Public assets for one hazard, most at risk first. Every type gets a bar and a percent.
 // Until the wildfire results for public assets are in (ready = false), this stays on flood.
-const SMALL = 10;
 const ALWAYS = ['SCHOOL', 'FIRE_EMS', 'HOSPITAL']; // always in view when any are at risk
 const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
 function assetSection(p, picked, ready) {
@@ -49,12 +48,10 @@ function assetSection(p, picked, ready) {
     `<button class="${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"${ready || k === 'flood' ? '' : ' disabled'}><b>${!ready && k !== 'flood' ? 'Soon' : gap(k) ? 'No Map' : pct(addUp(all, k) / total)}</b>${SHORT[k]}</button>`).join('')}</div>`;
   const head = `<div class="assets one-hz ${h.css}"><h3>Public Assets ${cap(h.words)}</h3>${tabs}`;
   if (gap(hz)) return `${head}<p class="gap">No FEMA flood map here, so flood risk is unknown.</p></div>`;
-  const big = all.filter((r) => r.total >= SMALL && r[hz] > 0).sort((a, b) => b[hz] / b.total - a[hz] / a.total);
-  const small = all.filter((r) => r.total < SMALL && r[hz] > 0).sort((a, b) => b[hz] - a[hz] || a.total - b.total);
+  const rows = all.filter((r) => r[hz] > 0).sort((a, b) => b[hz] - a[hz] || a.total - b.total);
   const none = all.filter((r) => !r[hz]);
   const li = (r) => `<li class="bar-row"><span class="bar-name">${r.name}</span><span class="bar-value">${count(r[hz])} of ${count(r.total)}</span>
-    <b class="bar-pct">${r.total >= SMALL ? pct(r[hz] / r.total) : ''}</b>${r.total >= SMALL ? `<span class="bar-track"><span class="bar-fill" style="width:${(r[hz] / r.total) * 100}%"></span></span>` : ''}</li>`;
-  const rows = [...big, ...small];
+    <b class="bar-pct">${pct(r[hz] / r.total)}</b><span class="bar-track"><span class="bar-fill" style="width:${(r[hz] / r.total) * 100}%"></span></span></li>`;
   const pinned = rows.filter((r) => ALWAYS.includes(r.type));
   const top = new Set([...pinned, ...rows.filter((r) => !pinned.includes(r)).slice(0, SHOWN - pinned.length)]);
   const more = rows.filter((r) => !top.has(r));
