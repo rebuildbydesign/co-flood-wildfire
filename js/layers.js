@@ -1,7 +1,7 @@
 // Map sources and layers. Draw order, bottom to top:
 // place shading -> gap patterns -> floodplain -> parcels -> place lines -> asset shapes -> asset points.
 
-import { ASSET_TYPES, COLORS, FLOOD_RAMP, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, COLORS, HAZARDS, VIEWS, ZOOM } from './config.js';
 
 const TILE_ROOT = new URL('../tiles/', import.meta.url).href;
 const tiles = (name) => [`${TILE_ROOT}${name}/{z}/{x}/{y}.pbf`];
@@ -29,18 +29,27 @@ function addPatterns(map) {
     ctx.moveTo(s / 2, s * 1.5); ctx.lineTo(s * 1.5, s / 2);
     ctx.stroke();
   });
+  const notRun = patternImage((ctx, s) => {
+    ctx.fillStyle = COLORS.hatchBg;
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = '#a9adb0';
+    ctx.beginPath();
+    ctx.arc(s / 2, s / 2, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
   const dots = patternImage((ctx, s) => {
     ctx.fillStyle = COLORS.floodLite;
     ctx.beginPath();
     ctx.arc(s / 2, s / 2, 1.2, 0, Math.PI * 2);
     ctx.fill();
   });
+  map.addImage('notrun', notRun.image, { pixelRatio: notRun.ratio });
   map.addImage('hatch', hatch.image, { pixelRatio: hatch.ratio });
   map.addImage('dots', dots.image, { pixelRatio: dots.ratio });
 }
 
-const rampColor = ['step', ['get', 'share'], FLOOD_RAMP.colors[0],
-  ...FLOOD_RAMP.stops.flatMap((s, i) => [s, FLOOD_RAMP.colors[i + 1]])];
+const rampColor = ({ prop, ramp }) => ['step', ['get', prop], ramp.colors[0],
+  ...ramp.stops.flatMap((s, i) => [s, ramp.colors[i + 1]])];
 
 const fadeWithZoom = (high, low) =>
   ['interpolate', ['linear'], ['zoom'], ZOOM.placesFade[0], high, ZOOM.placesFade[1], low];
@@ -52,12 +61,17 @@ function addPlaceLayers(map, view, data, before) {
   map.addLayer({
     id: `${src}-fill`, type: 'fill', source: src, layout: vis,
     filter: ['!=', ['get', 'gap'], 'no_parcels'],
-    paint: { 'fill-color': rampColor, 'fill-opacity': fadeWithZoom(0.88, 0.12) },
+    paint: { 'fill-color': rampColor(HAZARDS.flood), 'fill-opacity': fadeWithZoom(0.88, 0.12) },
   }, before);
   map.addLayer({
     id: `${src}-noparcels`, type: 'fill', source: src, layout: vis,
     filter: ['==', ['get', 'gap'], 'no_parcels'],
     paint: { 'fill-pattern': 'hatch', 'fill-opacity': fadeWithZoom(0.95, 0.3) },
+  }, before);
+  map.addLayer({
+    id: `${src}-notrun`, type: 'fill', source: src, layout: vis,
+    filter: ['==', ['get', 'gap'], 'not_run'],
+    paint: { 'fill-pattern': 'notrun', 'fill-opacity': fadeWithZoom(0.95, 0.3) },
   }, before);
   map.addLayer({
     id: `${src}-nofema`, type: 'fill', source: src, layout: vis,
@@ -102,20 +116,55 @@ function addHazardLayers(map, before) {
     minzoom: 13,
     paint: { 'line-color': '#0c0d0e', 'line-width': 0.5 },
   }, before);
+
+  // Every property at wildfire risk; b = 1 when it is also at high flood risk.
+  map.addSource('fire', { type: 'vector', tiles: tiles('fire'), minzoom: 10, maxzoom: 13 });
+  const off = { visibility: 'none' };
+  map.addLayer({
+    id: 'fire', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: off,
+    paint: { 'fill-color': COLORS.fire, 'fill-opacity': 0.6 },
+  }, before);
+  map.addLayer({
+    id: 'fire-line', type: 'line', source: 'fire', 'source-layer': 'fire', minzoom: 13, layout: off,
+    paint: { 'line-color': '#0c0d0e', 'line-width': 0.5 },
+  }, before);
+  map.addLayer({
+    id: 'both', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: off,
+    filter: ['==', ['get', 'b'], 1],
+    paint: { 'fill-color': COLORS.bothLite, 'fill-opacity': 0.9 },
+  }, before);
 }
 
-const assetColor = ['match', ['get', 'f'], 'y', COLORS.floodLite, 'n', COLORS.assetNo, 'transparent'];
+// Swap the shading, gap patterns and zoomed-in layers for one hazard.
+export function showHazard(map, hazard) {
+  const h = HAZARDS[hazard];
+  for (const v of Object.keys(VIEWS)) {
+    const gap = ['get', h.gap];
+    map.setPaintProperty(placeLayer(v, 'fill'), 'fill-color', rampColor(h));
+    map.setFilter(placeLayer(v, 'fill'), ['!', ['in', gap, ['literal', ['no_parcels', 'not_run']]]]);
+    map.setFilter(placeLayer(v, 'noparcels'), ['==', gap, 'no_parcels']);
+    map.setFilter(placeLayer(v, 'notrun'), ['==', gap, 'not_run']);
+    map.setFilter(placeLayer(v, 'nofema'), ['==', gap, 'no_fema']);
+  }
+  const show = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  for (const id of ['floodplain', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
+  for (const id of ['fire', 'fire-line']) show(id, hazard === 'fire');
+  show('both', hazard === 'both');
+}
+
+const assetColor = ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, 'n', COLORS.assetNo, 'transparent'];
+const atRisk = ['y', 'w', 'b'];
 
 function addAssetLayers(map) {
   const hidden = { visibility: 'none' };
   map.addSource('asset-shapes', { type: 'vector', tiles: tiles('shapes'), minzoom: 6, maxzoom: 12 });
   map.addLayer({
-    id: 'asset-shapes-fill', type: 'fill', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden,
-    paint: { 'fill-color': assetColor, 'fill-opacity': 0.25 },
+    id: 'asset-shapes-fill', type: 'fill', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.floodplain,
+    paint: { 'fill-color': assetColor, 'fill-opacity': 0.12 },
   });
   map.addLayer({
-    id: 'asset-shapes-line', type: 'line', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden,
-    paint: { 'line-color': ['match', ['get', 'f'], 'y', COLORS.floodLite, '#9aa0a4'], 'line-width': 1 },
+    id: 'asset-shapes-line', type: 'line', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.floodplain,
+    paint: { 'line-color': ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, '#9aa0a4'], 'line-width': 1.5 },
   });
 
   map.addSource('assets', { type: 'geojson', data: 'data/assets.geojson' });
@@ -124,12 +173,12 @@ function addAssetLayers(map) {
     paint: {
       // In-floodplain points: bigger, white ring. Others: smaller and dim, so the at-risk ones pop.
       'circle-radius': ['interpolate', ['linear'], ['zoom'],
-        6, ['match', ['get', 'f'], 'y', 3.2, 1.8], 10, ['match', ['get', 'f'], 'y', 5.5, 3], 14, ['match', ['get', 'f'], 'y', 9, 5.5]],
+        6, ['match', ['get', 'f'], atRisk, 2.2, 1.4], 10, ['match', ['get', 'f'], atRisk, 5.5, 3], 14, ['match', ['get', 'f'], atRisk, 9, 5.5]],
       'circle-color': assetColor,
-      'circle-opacity': ['match', ['get', 'f'], 'y', 1, 0.8],
-      'circle-stroke-color': ['match', ['get', 'f'], 'y', '#ffffff', 'm', '#7d8286', '#0c0d0e'],
-      'circle-stroke-width': ['match', ['get', 'f'], 'y', 1.5, 'm', 1, 0.5],
-      'circle-sort-key': ['match', ['get', 'f'], 'y', 2, 1],
+      'circle-opacity': ['match', ['get', 'f'], atRisk, 1, 0.8],
+      'circle-stroke-color': ['match', ['get', 'f'], atRisk, '#ffffff', 'm', '#7d8286', '#0c0d0e'],
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'f'], atRisk, 0.5, 0.3], 10, ['match', ['get', 'f'], atRisk, 1.5, 'm', 1, 0.5]],
+      'circle-sort-key': ['match', ['get', 'f'], 'b', 3, ['y', 'w'], 2, 1],
     },
   });
 }
@@ -149,7 +198,7 @@ export function addLayers(map, places) {
 
 export function showView(map, view) {
   for (const v of Object.keys(VIEWS)) {
-    for (const part of ['fill', 'noparcels', 'nofema', 'line', 'selected']) {
+    for (const part of ['fill', 'noparcels', 'notrun', 'nofema', 'line', 'selected']) {
       map.setLayoutProperty(placeLayer(v, part), 'visibility', v === view ? 'visible' : 'none');
     }
   }
@@ -159,8 +208,11 @@ export function setSelected(map, view, placeId) {
   map.setFilter(placeLayer(view, 'selected'), ['==', ['get', 'PLACE_ID'], placeId || '']);
 }
 
-export function setAssets(map, on, types) {
-  const filter = ['in', ['get', 'a'], ['literal', [...types]]];
+// Assets follow the hazard button: flood shows flood + both, wildfire shows wildfire + both, overlap shows both.
+const ASSET_CODES = { flood: ['y', 'b'], fire: ['w', 'b'], both: ['b'] };
+
+export function setAssets(map, on, types, riskOnly, hazard, ready) {
+  const filter = ['all', ['in', ['get', 'a'], ['literal', [...types]]], ...(riskOnly ? [['in', ['get', 'f'], ['literal', ready ? ASSET_CODES[hazard] : ['y']]]] : [])];
   for (const id of ASSET_LAYERS) {
     map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     map.setFilter(id, filter);

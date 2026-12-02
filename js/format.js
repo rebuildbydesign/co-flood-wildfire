@@ -19,6 +19,7 @@ export function money(n) {
 export function pct(share) {
   if (share == null) return '–';
   const p = share * 100;
+  if (p === 0) return '0%';
   if (p > 0 && p < 0.1) return '<0.1%';
   return `${p < 10 ? p.toFixed(1) : p.toFixed(0)}%`;
 }

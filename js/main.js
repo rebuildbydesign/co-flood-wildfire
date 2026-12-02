@@ -1,16 +1,16 @@
 // Wires the sidebar, map and panel together. All numbers come prebuilt from data/.
 
-import { ASSET_TYPES, BASEMAP, CO_BOUNDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
-import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showView } from './layers.js';
-import { about, assetPopup, assetTip, finding, legend, parcelPopup, placePanel } from './panel.js';
+import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showHazard, showView } from './layers.js';
+import { about, assetPopup, assetTip, finding, firePopup, legend, parcelPopup, placePanel } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
-const state = { view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
+const state = { hazard: 'flood', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
 let map, places, shapes, popup, hoverTip, hovered = null;
 
 async function loadData() {
@@ -31,7 +31,7 @@ function mapPadding() {
 }
 
 function openPanel(id) {
-  $('#panel-body').innerHTML = placePanel(places[id], places);
+  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard);
   $('#panel').hidden = false;
   $('#finding').hidden = true;
   $('#panel').scrollTop = 0;
@@ -43,7 +43,7 @@ function closePanel() {
   $('#finding').hidden = false;
   setSelected(map, state.view, null);
   $('#place-select').value = '';
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 function selectPlace(id, { fit = true } = {}) {
@@ -86,7 +86,7 @@ function fillAssetTypes() {
 }
 
 function updateAssets() {
-  setAssets(map, state.assetsOn, state.assetTypes);
+  setAssets(map, state.assetsOn, state.assetTypes, state.riskOnly, state.hazard, places.STATE.asset_fire);
   $('#assets-toggle').setAttribute('aria-pressed', String(state.assetsOn));
   $('#assets-toggle').textContent = state.assetsOn ? 'Hide Public Assets' : 'Show Public Assets';
   $('#asset-types').hidden = !state.assetsOn;
@@ -95,10 +95,27 @@ function updateAssets() {
 }
 
 function updateLegend() {
-  $('#legend').innerHTML = legend(map.getZoom() >= ZOOM.floodplain, state.assetsOn);
+  $('#legend').innerHTML = legend(state.hazard, map.getZoom(), state.assetsOn, state.riskOnly, places.STATE.asset_fire);
+}
+
+function setHazard(hazard) {
+  state.hazard = hazard;
+  showHazard(map, hazard);
+  updateAssets();
+  $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === hazard)));
+  $('#finding').className = `finding ${HAZARDS[hazard].css}`;
+  $('#finding').innerHTML = finding(places.STATE, hazard);
+  if (state.selected) {
+    const top = $('#panel').scrollTop;
+    openPanel(state.selected);
+    $('#panel').scrollTop = top;
+  }
+  updateLegend();
 }
 
 function bindSidebar() {
+  $$('.hazard').forEach((b) => b.addEventListener('click', () => setHazard(b.dataset.hazard)));
+  $('#risk-only').addEventListener('change', (e) => { state.riskOnly = e.target.checked; updateAssets(); });
   $$('.segmented button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
   $('#place-select').addEventListener('change', (e) => (e.target.value ? selectPlace(e.target.value) : closePanel()));
   $('#assets-toggle').addEventListener('click', () => { state.assetsOn = !state.assetsOn; updateAssets(); });
@@ -132,11 +149,13 @@ function updateHoverTip(e) {
 }
 
 function bindMap() {
-  const fills = () => ['fill', 'noparcels', 'nofema'].map((p) => placeLayer(state.view, p));
+  const fills = () => ['fill', 'noparcels', 'notrun', 'nofema'].map((p) => placeLayer(state.view, p));
 
   map.on('click', (e) => {
     const asset = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ASSET_LAYERS })[0];
     if (asset) { hoverTip?.remove(); hoverTip = null; return showPopup(e.lngLat, assetPopup(asset)); }
+    const fire = map.queryRenderedFeatures(e.point, { layers: ['fire', 'both'] })[0];
+    if (fire) return showPopup(e.lngLat, firePopup(fire));
     const parcel = map.queryRenderedFeatures(e.point, { layers: ['parcels'] })[0];
     if (parcel) return showPopup(e.lngLat, parcelPopup(parcel));
     const place = map.queryRenderedFeatures(e.point, { layers: fills() })[0];
@@ -180,6 +199,8 @@ function bindGeocoder() {
 function bindPanel() {
   $('#panel-close').addEventListener('click', closePanel);
   $('#panel').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]');
+    if (pick) return setHazard(pick.dataset.pick);
     const go = e.target.closest('[data-goto]');
     if (go) selectPlace(go.dataset.goto);
   });
@@ -206,12 +227,11 @@ async function init() {
   addLayers(map, shapes);
   fillPlaceSelect();
   fillAssetTypes();
-  $('#finding').innerHTML = finding(places.STATE);
   bindSidebar();
   bindMap();
   bindPanel();
   bindGeocoder();
-  updateLegend();
+  setHazard(new URLSearchParams(location.search).get('hazard') || 'flood');
 
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (places[fromHash]) selectPlace(fromHash);

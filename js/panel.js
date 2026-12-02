@@ -1,7 +1,7 @@
 // HTML for the place panel, asset popups, legend, statewide card and About box.
 // One panel component serves every level (state, county, town).
 
-import { ASSET_FLOOD, ASSET_TYPES, FLOODPLAIN_LABEL, FLOOD_RAMP } from './config.js';
+import { ASSET_FLOOD, ASSET_TYPES, FIRE_WORDS, FLOODPLAIN_LABEL, HAZARDS, ZOOM } from './config.js';
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 
 const WHERE_ROWS = 8;
@@ -14,68 +14,80 @@ function stat(value, label, note = '') {
   return `<div class="stat"><b>${value}</b><span>${label}</span>${note}</div>`;
 }
 
-function floodCard(p) {
-  const head = '<div class="card-label">Flood Today</div>';
-  if (p.no_parcels) return `<div class="hz-card hz-flood is-gap">${head}<p class="gap">No property data from the state</p></div>`;
-  if (p.no_fema) return `<div class="hz-card hz-flood is-gap">${head}<p class="gap">No FEMA flood map</p></div>`;
-  const f = p.flood;
-  const noValue = f.value == null;
-  return `<div class="hz-card hz-flood">${head}
-    <div class="stats">
-      ${stat(count(f.parcels), `properties at high risk (${pct(f.share)})`)}
-      ${stat(noValue ? 'No value data' : money(f.value), 'property value')}
-      ${stat(noValue ? 'No value data' : money(f.tax), 'est. property tax a year')}
-      ${stat(count(f.residents), 'est. residents')}
+const card = (h, body, gap) => `<div class="hz-card ${h.css}${gap ? ' is-gap' : ''}"><div class="card-label">${h.label}</div>${gap ? `<p class="gap">${gap}</p>` : body}</div>`;
+
+function hazardCard(p, key, active) {
+  const h = { ...HAZARDS[key], css: `${HAZARDS[key].css}${key === active ? ' is-active' : ''}` };
+  if (p.no_parcels) return card(h, '', 'No property data from the state');
+  if (key !== 'flood' && p.not_run) return card(h, '', 'Not measured yet');
+  if (key !== 'fire' && p.no_fema) return card(h, '', 'No FEMA flood map');
+  const d = p[key];
+  const noValue = d.value == null;
+  return card(h, `<div class="stats">
+      ${stat(count(d.parcels), `properties ${h.words} (${pct(d.share)})`)}
+      ${stat(noValue ? 'No value data' : money(d.value), 'property value')}
+      ${stat(noValue ? 'No value data' : money(d.tax), 'est. property tax a year')}
+      ${stat(count(d.residents), 'est. residents')}
     </div>
     ${p.most_values_missing && !noValue ? '<p class="fine">Most property values are missing here, so value and tax are low.</p>' : ''}
-    ${p.flood_source ? `<p class="fine">${FLOOD_SOURCE_NOTE[p.flood_source]}</p>` : ''}
-  </div>`;
+    ${key === 'flood' && p.flood_source ? `<p class="fine">${FLOOD_SOURCE_NOTE[p.flood_source]}</p>` : ''}`);
 }
 
-const soonCard = (cls, label) =>
-  `<div class="hz-card ${cls} is-soon"><div class="card-label">${label}</div><p class="gap">Coming soon</p></div>`;
+const assetRows = (p) => Object.entries(p.assets).map(([type, [total, flood, , fire = 0, both = 0]]) =>
+  ({ type, name: ASSET_TYPES[type], total, flood, fire, both }));
+const addUp = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
+const SHOWN = 6;
 
-function assetSection(p) {
-  const rows = Object.entries(p.assets).map(([type, [total, flood, nomap]]) => ({ type, total, flood, nomap }));
-  if (!rows.length) return '<div class="assets"><h3>Public Assets at Risk</h3><p class="gap">No public assets in our list here.</p></div>';
-  const total = rows.reduce((s, r) => s + r.total, 0);
-  const flood = rows.reduce((s, r) => s + r.flood, 0);
-  const nomap = rows.reduce((s, r) => s + r.nomap, 0);
-  const atRisk = rows.filter((r) => r.flood > 0).sort((a, b) => b.flood - a.flood || b.total - a.total);
-  const bars = atRisk.map((r) => `<li class="bar-row">
-      <span class="bar-name">${ASSET_TYPES[r.type]}</span>
-      <span class="bar-track"><span class="bar-fill" style="width:${(r.flood / r.total) * 100}%"></span></span>
-      <span class="bar-value">${count(r.flood)} of ${count(r.total)}</span>
-    </li>`).join('');
-  if (nomap === total) {
-    return `<div class="assets"><h3>Public Assets at Risk</h3>
-      <p class="assets-sum">${count(total)} public assets here. No FEMA flood map, so none can be checked for flood.</p></div>`;
-  }
-  const rest = rows.length - atRisk.length;
-  return `<div class="assets">
-    <h3>Public Assets at Risk</h3>
-    <p class="assets-sum"><b>${count(flood)}</b> of ${count(total)} public assets are in the floodplain${nomap ? ` · ${count(nomap)} have no FEMA map` : ''}</p>
-    ${bars ? `<ul class="bars">${bars}</ul>` : ''}
-    ${rest ? `<p class="fine">${rest} other asset type${rest > 1 ? 's' : ''} here, none in the floodplain.</p>` : ''}
-    <p class="fine">In the floodplain = within 100 ft of it. Parks and Superfund sites count if any part touches it.</p>
-  </div>`;
+// Public assets for one hazard, highest share first. Types with fewer than 10 go last with no percent.
+// Until the wildfire results for public assets are in (ready = false), this stays on flood.
+const SMALL = 10;
+const ALWAYS = ['SCHOOL', 'FIRE_EMS', 'HOSPITAL']; // always in view when any are at risk
+const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
+function assetSection(p, picked, ready) {
+  const hz = ready ? picked : 'flood';
+  const h = HAZARDS[hz];
+  const all = assetRows(p);
+  if (!all.length) return '<div class="assets"><h3>Public Assets at High Risk</h3><p class="gap">No public assets in our list here.</p></div>';
+  const total = addUp(all, 'total');
+  const gap = (k) => k !== 'fire' && p.no_fema;
+  const tabs = `<div class="hz-tabs" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) =>
+    `<button class="${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"${ready || k === 'flood' ? '' : ' disabled'}><b>${!ready && k !== 'flood' ? 'Soon' : gap(k) ? 'No Map' : pct(addUp(all, k) / total)}</b>${SHORT[k]}</button>`).join('')}</div>`;
+  const head = `<div class="assets one-hz ${h.css}"><h3>Public Assets ${cap(h.words)}</h3>${tabs}`;
+  if (gap(hz)) return `${head}<p class="gap">No FEMA flood map here, so flood risk is unknown.</p></div>`;
+  const big = all.filter((r) => r.total >= SMALL && r[hz] > 0).sort((a, b) => b[hz] / b.total - a[hz] / a.total);
+  const small = all.filter((r) => r.total < SMALL && r[hz] > 0).sort((a, b) => b[hz] - a[hz] || a.total - b.total);
+  const none = all.filter((r) => !r[hz]);
+  const li = (r) => `<li class="bar-row"><span class="bar-name">${r.name}</span><span class="bar-value">${count(r[hz])} of ${count(r.total)}</span>
+    <b class="bar-pct">${r.total >= SMALL ? pct(r[hz] / r.total) : ''}</b>${r.total >= SMALL ? `<span class="bar-track"><span class="bar-fill" style="width:${(r[hz] / r.total) * 100}%"></span></span>` : ''}</li>`;
+  const rows = [...big, ...small];
+  const pinned = rows.filter((r) => ALWAYS.includes(r.type));
+  const top = new Set([...pinned, ...rows.filter((r) => !pinned.includes(r)).slice(0, SHOWN - pinned.length)]);
+  const more = rows.filter((r) => !top.has(r));
+  return `${head}
+    <p class="a2-line"><b>${count(addUp(all, hz))}</b> of ${count(total)} public assets are ${h.words}. Highest share first.</p>
+    <ul class="bars">${rows.filter((r) => top.has(r)).map(li).join('')}</ul>
+    ${more.length || none.length ? `<details class="more"><summary>Show ${more.length + none.length} More</summary><ul class="bars">${more.map(li).join('')}</ul>
+      ${none.length ? `<p class="fine">None ${h.words}: ${none.map((r) => `${r.name} (0 of ${count(r.total)})`).join(', ')}.</p>` : ''}</details>` : ''}
+    <p class="fine">Counts assets within 100 ft of ${{ flood: 'the 100-year floodplain', fire: 'land at high wildfire risk', both: 'the 100-year floodplain and land at high wildfire risk' }[hz]}.</p></div>`;
 }
 
-function whereList(p, places) {
-  if (p.level !== 'county' || p.no_parcels || p.no_fema) return '';
+const cap = (w) => w.replace('at high', 'at High').replace('flood risk', 'Flood Risk').replace('wildfire risk', 'Wildfire Risk').replace('risk of both', 'Risk of Both');
+
+function whereList(p, places, hz) {
+  if (p.level !== 'county' || p[hz].parcels == null) return '';
   const rows = p.towns.map((id) => ({ id, ...places[id] }))
-    .filter((t) => t.flood.parcels > 0)
-    .sort((a, b) => b.flood.parcels - a.flood.parcels);
+    .filter((t) => t[hz].parcels > 0)
+    .sort((a, b) => b[hz].parcels - a[hz].parcels);
   if (!rows.length) return '';
   const shown = rows.slice(0, WHERE_ROWS);
   const crosses = shown.some((t) => t.counties.length > 1);
-  return `<div class="where">
-    <h3>High Flood Risk Properties, by Town</h3>
+  return `<div class="where ${HAZARDS[hz].css}">
+    <h3>${HAZARDS[hz].label}: Properties by Town</h3>
     <ul>${shown.map((t) => `<li><button class="where-row" data-goto="${t.id}">
       <span class="where-name">${esc(t.name)}${t.counties.length > 1 ? '*' : ''}</span>
-      <span class="where-value">${count(t.flood.parcels)}</span><span class="where-arrow" aria-hidden="true">›</span>
+      <span class="where-value">${count(t[hz].parcels)}</span><span class="where-arrow" aria-hidden="true">›</span>
     </button></li>`).join('')}</ul>
-    ${rows.length > WHERE_ROWS ? `<p class="fine">${rows.length - WHERE_ROWS} more towns with high flood risk properties.</p>` : ''}
+    ${rows.length > WHERE_ROWS ? `<p class="fine">${rows.length - WHERE_ROWS} more towns with properties ${HAZARDS[hz].words}.</p>` : ''}
     ${crosses ? '<p class="fine">* Whole town, including parts in other counties.</p>' : ''}
   </div>`;
 }
@@ -90,24 +102,22 @@ function header(p) {
   const kind = { state: 'State', county: 'County', town: 'Town' }[p.level];
   const where = p.level === 'town' ? `<p class="ctx">${esc(countyNames(p.counties))}</p>` : '';
   const props = p.no_parcels ? 'No property data from the state'
-    : `<b>${count(p.parcels)}</b> properties${p.no_fema ? '' : ` · <b>${count(p.flood.parcels)}</b> (${pct(p.flood.share)}) at high flood risk`}`;
+    : `<b>${count(p.parcels)}</b> properties`;
   const back = p.level === 'town'
     ? `<nav class="back-row">${p.county_ids.map((id, i) =>
       `<button class="back-btn" data-goto="${id}">‹ Back to ${esc(p.counties[i])}</button>`).join('')}</nav>` : '';
   return `${back}<header class="place-head"><span class="kind">${kind}</span><h2>${esc(p.name)}</h2>${where}<p class="ctx">${props}</p></header>`;
 }
 
-export function placePanel(p, places) {
+export function placePanel(p, places, hz) {
   return `<div class="panel-cols">
     <div class="panel-left">
       ${header(p)}
-      ${floodCard(p)}
-      ${soonCard('hz-fire', 'Wildfire Today')}
-      ${soonCard('hz-both', 'Flood x Wildfire Today')}
+      ${Object.keys(HAZARDS).map((k) => hazardCard(p, k, hz)).join('')}
     </div>
     <div class="panel-right">
-      ${assetSection(p)}
-      ${whereList(p, places)}
+      ${assetSection(p, hz, places.STATE.asset_fire)}
+      ${whereList(p, places, hz)}
       <p class="fine">Residents are estimates: each census block's population is spread across its properties.</p>
     </div>
   </div>`;
@@ -131,23 +141,38 @@ export function assetTip(f) {
   return `<div class="asset-tip"><strong>${esc(titleCase(a.n) || ASSET_TYPES[a.a])}</strong><span class="tag-${a.f}">${ASSET_FLOOD[a.f]}</span></div>`;
 }
 
-export function finding(state) {
-  const assets = Object.values(state.assets).reduce((s, [t, f]) => [s[0] + t, s[1] + f], [0, 0]);
-  return `<div class="card-label">Statewide, Flood Today</div>
-    <p><b>${count(state.flood.parcels)}</b> properties at high flood risk</p>
-    <p><b>${money(state.flood.value)}</b> in property value</p>
-    <p><b>${count(assets[1])}</b> of ${count(assets[0])} public assets in the floodplain</p>`;
+export function finding(state, hz) {
+  const h = HAZARDS[hz];
+  const a = Object.values(state.assets).reduce((t, [n, flood, , fire = 0, both = 0]) => ({ n: t.n + n, flood: t.flood + flood, fire: t.fire + fire, both: t.both + both }), { n: 0, flood: 0, fire: 0, both: 0 });
+  return `<div class="card-label">Statewide, ${h.label}</div>
+    <p><b>${count(state[hz].parcels)}</b> properties ${h.words}</p>
+    <p><b>${count(Math.round(state[hz].residents / 1000) * 1000)}</b> est. residents</p>
+    <p><b>${money(state[hz].value)}</b> in property value</p>
+    ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}
+    ${hz === 'flood' ? '' : '<p class="fine">45 of 64 counties measured so far.</p>'}`;
 }
 
-export function legend(zoomedIn, assetsOn) {
-  const ramp = FLOOD_RAMP.colors.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${FLOOD_RAMP.labels[i]}</li>`).join('');
-  return `<div class="legend-title">${FLOOD_RAMP.title}</div>
-    <ul class="legend-list">${ramp}
-      <li><span class="sw sw-hatch"></span>No property data from the state</li>
-      <li><span class="sw sw-dots"></span>No FEMA flood map</li>
-      ${zoomedIn ? '<li><span class="sw sw-floodplain"></span>100-year floodplain</li><li><span class="sw sw-parcel"></span>Property at high flood risk</li>' : ''}
-      ${assetsOn ? '<li><span class="dot dot-y"></span>Asset in floodplain</li><li><span class="dot dot-n"></span>Asset not in floodplain</li><li><span class="dot dot-m"></span>Asset, no FEMA map</li>' : ''}
-    </ul>`;
+export function legend(hz, zoom, assetsOn, riskOnly, ready) {
+  const h = HAZARDS[hz];
+  const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${text}</li>`;
+  const zoomed = { flood: zoom >= ZOOM.floodplain ? li('sw sw-floodplain', '100-year floodplain') + li('sw sw-parcel', 'Property at high flood risk') : '',
+    fire: zoom >= ZOOM.parcels ? li('sw', FIRE_WORDS.title, 'background:#f27407') : '',
+    both: zoom >= ZOOM.parcels ? li('sw', 'Property at high risk of both', 'background:#c9b6ff') : '' }[hz];
+  return `<div class="legend-title">${h.ramp.title}</div>
+    <ul class="legend-list">${h.ramp.colors.map((c, i) => li('sw', h.ramp.labels[i], `background:${c}`)).join('')}
+      ${li('sw sw-hatch', 'No property data from the state')}
+      ${hz === 'flood' ? '' : li('sw sw-notrun', 'Wildfire not measured yet')}
+      ${hz === 'fire' ? '' : li('sw sw-dots', 'No FEMA flood map')}
+      ${zoomed}</ul>
+    ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
+      ${!ready || hz === 'flood' || (!riskOnly && hz === 'fire') || (!riskOnly && hz === 'both') ? li('dot dot-y', 'High flood risk') : ''}
+      ${ready && (hz === 'fire' || !riskOnly) ? li('dot dot-y dot-w', 'High wildfire risk') : ''}${ready ? li('dot dot-y dot-b', 'High flood and wildfire risk') : ''}
+      ${riskOnly ? '' : li('dot dot-n', ready ? 'Not at high risk' : 'Not at high flood risk') + li('dot dot-m', 'No FEMA flood map')}</ul>` : ''}`;
+}
+
+export function firePopup(f) {
+  return `<div class="asset-pop"><span class="kind">${f.properties.b ? 'Property at High Risk of Both' : FIRE_WORDS.title}</span>
+    <strong>${f.properties.b ? 'High flood risk and high wildfire risk' : 'Half or more of its land is at medium or higher wildfire risk'}</strong></div>`;
 }
 
 export function parcelPopup(f) {
@@ -157,18 +182,22 @@ export function parcelPopup(f) {
 
 export function about() {
   return `<h2>About This Draft</h2>
-    <p>Flood risk only for now. Wildfire comes next.</p>
     <h3>High Flood Risk</h3>
     <p>A property is at high flood risk when half or more of its land is in the ${FLOODPLAIN_LABEL}. This measures land, not buildings.</p>
+    <h3>High Wildfire Risk</h3>
+    <p>A property is at high wildfire risk when half or more of its land is at or above Colorado’s 40th percentile on the Forest Service’s Risk to Homes map. This is the Forest Service’s Medium level and up, ranked within Colorado, so a place can have a different level on the Forest Service website.</p>
+    <h3>Public Assets</h3>
+    <p>An asset counts as at high flood risk when the 100-year floodplain is within 100 ft of it. Parks and Superfund sites count if any part touches it. Wildfire results for public assets are coming.</p>
     <h3>Sources</h3>
     <ul>
       <li>FEMA National Flood Hazard Layer, 100-year floodplain</li>
       <li>Colorado state flood studies (CWCB) and a FEMA draft map, for 7 counties with no FEMA map</li>
+      <li>USDA Forest Service, Wildfire Risk to Communities: Risk to Homes (2024)</li>
       <li>State of Colorado public parcels and county assessor values</li>
       <li>US Census 2020 blocks, for estimated residents</li>
       <li>State of Colorado county and municipal boundaries</li>
       <li>Public assets: federal, state and Trust for Public Land datasets</li>
     </ul>
     <h3>Gaps</h3>
-    <p>19 counties have no state property data. 11 counties have no flood map. Gaps are shown as patterns, never as zero risk.</p>`;
+    <p>5 counties have no property data. 11 counties have no flood map. Wildfire is not measured yet in 14 counties. Gaps are shown as patterns, never as zero risk.</p>`;
 }

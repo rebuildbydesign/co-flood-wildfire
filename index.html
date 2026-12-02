@@ -32,15 +32,16 @@
 
       <h2>Step 2: Pick a Hazard</h2>
       <div class="hazards">
-        <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span>Flood Today</button>
-        <button class="hazard" data-hazard="fire" aria-pressed="false" disabled style="--c: var(--fire)"><span class="swatch"></span>Wildfire Today<small>Coming Soon</small></button>
-        <button class="hazard" data-hazard="both" aria-pressed="false" disabled style="--c: var(--both)"><span class="swatch"></span>Flood x Wildfire Today<small>Coming Soon</small></button>
+        <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span>Current Flood Risk</button>
+        <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span>Current Wildfire Risk</button>
+        <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span>Current Flood x Wildfire Risk</button>
       </div>
 
       <h2>Step 3: Public Assets</h2>
       <button id="assets-toggle" class="pill" aria-pressed="false">Show Public Assets</button>
       <fieldset id="asset-types" class="asset-types" hidden>
         <legend class="sr-only">Asset types</legend>
+        <label class="check risk-only"><input type="checkbox" id="risk-only" checked>Only Assets at High Risk</label>
         <div class="asset-types-actions">
           <button type="button" data-all="1">All</button>
           <button type="button" data-all="0">None</button>
@@ -50,7 +51,7 @@
     </div>
   </aside>
 
-  <main id="map" class="map" aria-label="Map of Colorado flood risk">
+  <main id="map" class="map" aria-label="Map of Colorado flood and wildfire risk">
     <div class="map-logo"><img src="img/RBD-logo.png" alt="Rebuild by Design" width="80" height="78"></div>
     <section id="finding" class="finding" aria-label="Statewide numbers"></section>
     <div id="legend" class="legend"></div>

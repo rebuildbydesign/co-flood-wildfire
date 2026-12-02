@@ -165,3 +165,32 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
   .panel-cols { grid-template-columns: 1fr; }
   .panel-left { border-right: 0; border-bottom: 2px solid var(--line); }
 }
+
+/* ---------- wildfire + both ---------- */
+.finding { border-left-color: var(--c, var(--flood)); }
+.finding .card-label { color: var(--c-lite); }
+.sw-notrun { background: #26292b radial-gradient(circle, #a9adb0 1.1px, transparent 1.3px) 0 0 / 6px 6px; }
+.legend-sub { margin-top: 10px; }
+.dot-w { background: var(--fire-lite); } .dot-b { background: var(--both); }
+.hz-card.is-active { border-left-width: 8px; background: #111; }
+.assets-sum b { color: #fff; }
+.where .where-value { color: var(--c-lite); }
+.asset-pop .tag-w, .asset-tip .tag-w { color: var(--fire-lite); } .asset-pop .tag-b, .asset-tip .tag-b { color: var(--both-lite); }
+.risk-only { margin-bottom: 8px; font-weight: 700; }
+
+/* Asset bars: name, count and percent on one line, full-width bar under it. */
+.bars { gap: 10px; }
+.bar-row { grid-template-columns: 1fr auto 44px; gap: 3px 8px; align-items: baseline; }
+.bar-pct { text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+.bar-track { grid-column: 1 / -1; height: 14px; }
+
+/* ---------- public assets ---------- */
+.one-hz .bar-fill { background: var(--c); }
+.more summary { cursor: pointer; color: #fff; text-decoration: underline; font-size: 14px; margin: 4px 0 12px; }
+.hz-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 8px 0 10px; }
+.hz-tabs button { background: #1b1b1b; border: 0; border-bottom: 3px solid #444; padding: 8px 6px; font-size: 14px; color: var(--muted); cursor: pointer; text-align: center; }
+.hz-tabs button b { display: block; font-size: 20px; line-height: 1.2; color: #ddd; }
+.hz-tabs button[aria-pressed=true] { border-bottom-color: var(--c); background: #111; color: #fff; }
+.hz-tabs button[aria-pressed=true] b { font-size: 26px; line-height: 1; color: var(--c-lite); }
+.a2-line { margin: 0 0 12px; font-size: 14px; color: var(--muted); } .a2-line b { color: #fff; }
+.hz-tabs button:disabled { cursor: default; opacity: .55; }
