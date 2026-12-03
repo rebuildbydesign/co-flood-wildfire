@@ -140,6 +140,8 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .asset-pop .tag-y, .asset-tip .tag-y { color: var(--flood-lite); }
 .hover-pop { pointer-events: none; }
 .hover-pop .mapboxgl-popup-content { padding: 6px 10px; }
+.place-tip .mapboxgl-popup-content { padding: 3px 7px; font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.place-tip .mapboxgl-popup-tip { display: none; }
 .asset-tip { display: flex; flex-direction: column; font-size: 14px; }
 .asset-tip span { color: var(--muted); font-size: 13px; }
 

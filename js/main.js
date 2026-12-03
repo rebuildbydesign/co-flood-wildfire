@@ -11,7 +11,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
 const state = { hazard: 'flood', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
-let map, places, shapes, popup, hoverTip, hovered = null;
+let map, places, shapes, popup, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
   const get = (url) => fetch(url).then((r) => {
@@ -175,6 +175,13 @@ function updateHoverTip(e) {
   hoverTip.setLngLat(f.geometry.coordinates).setHTML(assetTip(f, places.STATE.asset_fire)).addTo(map);
 }
 
+// The county or municipality under the mouse; steps aside for an asset's tip.
+function updatePlaceTip(e, place) {
+  if (!place || hoverTip) { placeTip?.remove(); placeTip = null; return; }
+  placeTip ??= new mapboxgl.Popup({ closeButton: false, closeOnClick: false, anchor: 'bottom', offset: 12, className: 'map-pop hover-pop place-tip' }).setLngLat(e.lngLat).addTo(map);
+  placeTip.setLngLat(e.lngLat).setText(place.properties.NAME);
+}
+
 function bindMap() {
   const fills = () => ['fill', 'noparcels', 'notrun', 'nofema'].map((p) => placeLayer(state.view, p));
 
@@ -202,9 +209,9 @@ function bindMap() {
     }
     const clickable = f || map.queryRenderedFeatures(e.point, { layers: state.assetsOn ? [...ASSET_LAYERS, 'parcels'] : ['parcels'] }).length;
     map.getCanvas().style.cursor = clickable ? 'pointer' : '';
-    if (matchMedia('(hover: hover)').matches) updateHoverTip(e);
+    if (matchMedia('(hover: hover)').matches) { updateHoverTip(e); updatePlaceTip(e, f); }
   });
-  map.getCanvas().addEventListener('mouseleave', () => { hoverTip?.remove(); hoverTip = null; });
+  map.getCanvas().addEventListener('mouseleave', () => { hoverTip?.remove(); placeTip?.remove(); hoverTip = placeTip = null; });
 
 }
 

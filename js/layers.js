@@ -111,6 +111,11 @@ function addHazardLayers(map, before) {
     id: 'parcels-far', type: 'fill', source: 'parcels', 'source-layer': 'parcels', maxzoom: ZOOM.parcels,
     paint: { 'fill-color': COLORS.floodLite, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 11, 0.75] },
   }, before);
+  // Same-colour outline so these show on the opening view; thins out to nothing by the time you zoom in.
+  map.addLayer({
+    id: 'parcels-far-line', type: 'line', source: 'parcels', 'source-layer': 'parcels', maxzoom: ZOOM.parcels,
+    paint: { 'line-color': COLORS.floodLite, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 11, 0] },
+  }, before);
   map.addLayer({
     id: 'parcels', type: 'fill', source: 'parcels', 'source-layer': 'parcels',
     minzoom: ZOOM.parcels,
@@ -166,7 +171,7 @@ export function showHazard(map, hazard) {
     map.setFilter(placeLayer(v, 'nofema'), ['==', gap, 'no_fema']);
   }
   const show = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-  for (const id of ['floodplain', 'parcels-far', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
+  for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line']) show(id, hazard === 'flood');
   for (const id of ['fire-far', 'fire', 'fire-line']) show(id, hazard === 'fire');
   for (const id of ['both-far', 'both-far-line', 'both']) show(id, hazard === 'both');
 }
