@@ -160,7 +160,6 @@ export function legend(hz, assetsOn, riskOnly, ready) {
   return `<div class="legend-title">${h.label}</div>
     <ul class="legend-list">${risk}
       ${li('sw sw-hatch', 'No property data from the state')}
-      ${hz === 'flood' ? '' : li('sw sw-notrun', 'Wildfire not measured yet')}
       ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}</ul>
     ${hz === 'fire' ? '<p class="legend-note">Large parcels look bigger than their share of properties.</p>' : ''}
     ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
@@ -203,6 +202,6 @@ export function about(places) {
       <li>Public assets: federal, state and Trust for Public Land datasets</li>
     </ul>
     <h3>Gaps</h3>
-    <p>5 counties have no property data. 11 counties have no flood map available, and in Garfield County FEMA’s map covers only the area around Silt. Wildfire is not measured yet in 14 counties. Gaps are shown as patterns, never as zero risk.</p>
+    <p>5 counties have no property data. 11 counties have no flood map available, and in Garfield County FEMA’s map covers only the area around Silt. Gaps are shown as patterns, never as zero risk.</p>
     <p>Dollar totals leave out counties with no value data. For flood, that is ${countyNames(places.STATE.flood.no_value)}. For wildfire, it is ${countyNames(places.STATE.fire.no_value)}. Most values are also missing in ${countyNames(Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name))}.</p>`;
 }
