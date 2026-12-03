@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>Colorado Wildfire + Flood Map (Draft)</title>
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
@@ -12,6 +13,55 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <!-- PASSWORD PAGE, temporary. At launch delete from here to END PASSWORD PAGE, plus the noindex meta in <head>.
+       It keeps out stray visitors and search engines. It does not protect the files behind it. -->
+  <style>
+    #gate { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+    html.gate-open #gate { display: none; }
+    html:not(.gate-open) body > :not(#gate) { visibility: hidden; }
+    .gate-card { width: 100%; max-width: 440px; padding: 28px; background: var(--surface); border-left: 5px solid var(--rbd-yellow); }
+    .gate-card img { display: block; margin-bottom: 22px; }
+    .gate-card h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.2; color: var(--rbd-yellow); }
+    .gate-card p { margin: 0 0 18px; font-size: 16px; color: #ddd; }
+    .gate-row { display: flex; gap: 8px; }
+    .gate-row input { flex: 1; min-width: 0; padding: 11px 12px; font: 16px var(--font); color: #000; background: #fff; border: 2px solid #fff; border-radius: 0; }
+    .gate-row input:focus { outline: none; border-color: var(--rbd-yellow); }
+    .gate-row button { padding: 11px 20px; font-size: 16px; font-weight: 700; color: #000; background: var(--rbd-yellow); border: 0; cursor: pointer; }
+    .gate-card .gate-err { min-height: 24px; margin: 10px 0 0; color: var(--fire-lite); }
+  </style>
+  <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <form class="gate-card">
+      <img src="img/RBD-logo.png" alt="Rebuild by Design" width="80" height="78">
+      <h1 id="gate-title">Colorado Wildfire + Flood Map</h1>
+      <p>This map is in draft mode. Please enter the password to continue.</p>
+      <div class="gate-row">
+        <input type="password" aria-label="Password" placeholder="Password" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="submit">Enter</button>
+      </div>
+      <p class="gate-err" role="alert"></p>
+    </form>
+  </div>
+  <script>
+    // The map waits for window.gateOpen before it loads. A browser remembers the password until it changes.
+    window.gateOpen = new Promise((resolve) => {
+      const HASH = '820167781abe99ae0d15f1d032f654f4e0f08fbd72919a627e59bda645076ede', KEY = 'co-map-draft';
+      const open = () => { document.documentElement.classList.add('gate-open'); resolve(); };
+      try { if (localStorage.getItem(KEY) === HASH) return open(); } catch { /* storage blocked: ask each visit */ }
+      const form = document.querySelector('#gate form'), input = form.querySelector('input'), err = form.querySelector('.gate-err');
+      input.focus();
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.value.trim().toLowerCase()));
+        if ([...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('') !== HASH) {
+          err.textContent = 'That password is not right.';
+          return input.select();
+        }
+        try { localStorage.setItem(KEY, HASH); } catch { /* this visit only */ }
+        open();
+      });
+    });
+  </script>
+  <!-- END PASSWORD PAGE -->
   <aside id="sidebar" class="sidebar">
     <button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body">Map Controls</button>
     <header class="sidebar-head">

@@ -240,6 +240,7 @@ function bindPanel() {
 // ---------- start ----------
 
 async function init() {
+  await window.gateOpen; // password page (index.html); no effect once it is deleted
   mapboxgl.accessToken = MAPBOX_TOKEN;
   map = new mapboxgl.Map({
     container: 'map', style: BASEMAP, bounds: CO_BOUNDS, projection: 'mercator',
