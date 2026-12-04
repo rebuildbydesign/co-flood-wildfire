@@ -127,16 +127,17 @@ function addHazardLayers(map, before) {
     paint: { 'line-color': '#0c0d0e', 'line-width': 0.5 },
   }, before);
 
-  // Every property at wildfire risk; b = 1 when it is also at high flood risk.
+  // Every property at elevated wildfire risk; l: 2 = High, 1 = Medium; b = 1 when it is also at high flood risk.
   map.addSource('fire', { type: 'vector', tiles: tiles('fire'), minzoom: 4, maxzoom: 13, bounds: CO_BOUNDS.flat() });
   const off = { visibility: 'none' };
+  const fireColor = ['case', ['==', ['get', 'l'], 2], COLORS.fireHi, COLORS.fireMo]; // High draws on top
   map.addLayer({
-    id: 'fire-far', type: 'fill', source: 'fire', 'source-layer': 'fire', maxzoom: ZOOM.parcels, layout: off,
-    paint: { 'fill-color': COLORS.fire, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 11, 0.6] },
+    id: 'fire-far', type: 'fill', source: 'fire', 'source-layer': 'fire', maxzoom: ZOOM.parcels, layout: { ...off, 'fill-sort-key': ['get', 'l'] },
+    paint: { 'fill-color': fireColor, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.75, 11, 0.6] },
   }, before);
   map.addLayer({
-    id: 'fire', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: off,
-    paint: { 'fill-color': COLORS.fire, 'fill-opacity': 0.6 },
+    id: 'fire', type: 'fill', source: 'fire', 'source-layer': 'fire', minzoom: ZOOM.parcels, layout: { ...off, 'fill-sort-key': ['get', 'l'] },
+    paint: { 'fill-color': fireColor, 'fill-opacity': 0.6 },
   }, before);
   map.addLayer({
     id: 'fire-line', type: 'line', source: 'fire', 'source-layer': 'fire', minzoom: 13, layout: off,
@@ -176,34 +177,42 @@ export function showHazard(map, hazard) {
   for (const id of ['both-far', 'both-far-line', 'both']) show(id, hazard === 'both');
 }
 
-const assetColor = ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, 'n', COLORS.assetNo, 'transparent'];
+// An asset's code with only some wildfire levels on: one whose level is off goes back to its flood code.
+const assetCode = (lv) => (lv === 'all' ? ['get', 'f'] : ['case', ['==', ['get', 'w'], lv === 'hi' ? 2 : 1], ['get', 'f'], ['get', 'fl']]);
+// On the wildfire button, at-risk assets take their wildfire level's colour. On the others, the hazard's colour.
+const fireByLevel = ['case', ['==', ['get', 'w'], 2], COLORS.fireHi, COLORS.fireMo];
+const assetColors = (hazard, none, lv = 'all') => ['match', assetCode(lv), 'y', COLORS.floodLite, 'w', fireByLevel, 'b', hazard === 'fire' ? fireByLevel : COLORS.both, 'n', none, none === COLORS.assetNo ? 'transparent' : none];
 const atRisk = ['y', 'w', 'b'];
+// At-risk points: bigger, white ring. Others: smaller and dim, so the at-risk ones pop.
+const assetPaint = (hazard, lv) => {
+  const f = assetCode(lv);
+  return {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'],
+      6, ['match', f, atRisk, 2.2, 1.4], 10, ['match', f, atRisk, 5.5, 3], 14, ['match', f, atRisk, 9, 5.5]],
+    'circle-color': assetColors(hazard, COLORS.assetNo, lv),
+    'circle-opacity': ['match', f, atRisk, 1, 0.8],
+    'circle-stroke-color': ['match', f, atRisk, '#ffffff', 'm', '#7d8286', '#0c0d0e'],
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, ['match', f, atRisk, 0.5, 0.3], 10, ['match', f, atRisk, 1.5, 'm', 1, 0.5]],
+  };
+};
 
 function addAssetLayers(map) {
   const hidden = { visibility: 'none' };
   map.addSource('asset-shapes', { type: 'vector', tiles: tiles('shapes'), minzoom: 6, maxzoom: 12 });
   map.addLayer({
     id: 'asset-shapes-fill', type: 'fill', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.assetShapes,
-    paint: { 'fill-color': assetColor, 'fill-opacity': 0.12 },
+    paint: { 'fill-color': assetColors('flood', COLORS.assetNo), 'fill-opacity': 0.12 },
   });
   map.addLayer({
     id: 'asset-shapes-line', type: 'line', source: 'asset-shapes', 'source-layer': 'shapes', layout: hidden, minzoom: ZOOM.assetShapes,
-    paint: { 'line-color': ['match', ['get', 'f'], 'y', COLORS.floodLite, 'w', COLORS.fireLite, 'b', COLORS.both, '#9aa0a4'], 'line-width': 1.5 },
+    paint: { 'line-color': assetColors('flood', '#9aa0a4'), 'line-width': 1.5 },
   });
 
   map.addSource('assets', { type: 'geojson', data: 'data/assets.geojson' });
   map.addLayer({
-    id: 'assets', type: 'circle', source: 'assets', layout: hidden,
-    paint: {
-      // In-floodplain points: bigger, white ring. Others: smaller and dim, so the at-risk ones pop.
-      'circle-radius': ['interpolate', ['linear'], ['zoom'],
-        6, ['match', ['get', 'f'], atRisk, 2.2, 1.4], 10, ['match', ['get', 'f'], atRisk, 5.5, 3], 14, ['match', ['get', 'f'], atRisk, 9, 5.5]],
-      'circle-color': assetColor,
-      'circle-opacity': ['match', ['get', 'f'], atRisk, 1, 0.8],
-      'circle-stroke-color': ['match', ['get', 'f'], atRisk, '#ffffff', 'm', '#7d8286', '#0c0d0e'],
-      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'f'], atRisk, 0.5, 0.3], 10, ['match', ['get', 'f'], atRisk, 1.5, 'm', 1, 0.5]],
-      'circle-sort-key': ['match', ['get', 'f'], 'b', 3, ['y', 'w'], 2, 1],
-    },
+    id: 'assets', type: 'circle', source: 'assets',
+    layout: { ...hidden, 'circle-sort-key': ['match', ['get', 'f'], 'b', 3, ['y', 'w'], 2, 1] },
+    paint: assetPaint('flood', 'all'),
   });
 }
 
@@ -235,12 +244,23 @@ export function setSelected(map, view, placeId) {
 // Assets follow the hazard button: flood shows flood + both, wildfire shows wildfire + both, overlap shows both.
 const ASSET_CODES = { flood: ['y', 'b'], fire: ['w', 'b'], both: ['b'] };
 
-export function setAssets(map, on, types, riskOnly, hazard, ready) {
-  const filter = ['all', ['in', ['get', 'a'], ['literal', [...types]]], ...(riskOnly ? [['in', ['get', 'f'], ['literal', ready ? ASSET_CODES[hazard] : ['y']]]] : [])];
+export function setAssets(map, on, types, riskOnly, hazard, ready, level) {
+  const lv = ready ? level : 'all'; // no wildfire levels on the assets yet
+  const filter = ['all', ['in', ['get', 'a'], ['literal', [...types]]], ...(riskOnly ? [['in', assetCode(lv), ['literal', ready ? ASSET_CODES[hazard] : ['y']]]] : [])];
   for (const id of ASSET_LAYERS) {
     map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     map.setFilter(id, filter);
   }
+  for (const [k, v] of Object.entries(assetPaint(hazard, lv))) map.setPaintProperty('assets', k, v);
+  map.setPaintProperty('asset-shapes-fill', 'fill-color', assetColors(hazard, COLORS.assetNo, lv));
+  map.setPaintProperty('asset-shapes-line', 'line-color', assetColors(hazard, '#9aa0a4', lv));
+}
+
+// Show only the wildfire levels switched on.
+export function showLevels(map, lv) {
+  const f = { all: ['>=', ['get', 'l'], 1], hi: ['==', ['get', 'l'], 2], mo: ['==', ['get', 'l'], 1] }[lv];
+  for (const id of ['fire-far', 'fire', 'fire-line']) map.setFilter(id, f);
+  for (const id of ['both-far', 'both-far-line', 'both']) map.setFilter(id, ['all', ['==', ['get', 'b'], 1], f]);
 }
 
 export const ALL_ASSET_TYPES = Object.keys(ASSET_TYPES);

@@ -3,14 +3,14 @@
 import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS } from './config.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
-import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showHazard, showView } from './layers.js';
-import { about, assetPopup, assetTip, finding, firePopup, legend, parcelPopup, placePanel } from './panel.js';
+import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showHazard, showLevels, showView } from './layers.js';
+import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup, placePanel } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
-const state = { hazard: 'flood', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
+const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
 let map, places, shapes, popup, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
@@ -31,7 +31,7 @@ function mapPadding() {
 }
 
 function openPanel(id) {
-  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard);
+  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level);
   $('#panel').hidden = false;
   $('#finding').hidden = true;
   $('#panel').scrollTop = 0;
@@ -111,7 +111,7 @@ function fillAssetTypes() {
 }
 
 function updateAssets() {
-  setAssets(map, state.assetsOn, state.assetTypes, state.riskOnly, state.hazard, places.STATE.asset_fire);
+  setAssets(map, state.assetsOn, state.assetTypes, state.riskOnly, state.hazard, places.STATE.asset_fire, state.level);
   $('#assets-toggle').setAttribute('aria-pressed', String(state.assetsOn));
   $('#assets-toggle').textContent = state.assetsOn ? 'Hide Public Assets' : 'Show Public Assets';
   $('#asset-types').hidden = !state.assetsOn;
@@ -120,7 +120,7 @@ function updateAssets() {
 }
 
 function updateLegend() {
-  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire);
+  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level);
   $('#legend').innerHTML = html;
   $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
@@ -130,8 +130,13 @@ function setHazard(hazard) {
   showHazard(map, hazard);
   updateAssets();
   $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === hazard)));
+  // High and Medium sit right under the wildfire button in use
+  const levels = $('#level-controls');
+  levels.hidden = hazard === 'flood';
+  levels.innerHTML = levelSwitches(null, state.level);
+  if (!levels.hidden) $(`.hazard[data-hazard="${hazard}"]`).after(levels);
   $('#finding').className = `finding ${HAZARDS[hazard].css}`;
-  $('#finding').innerHTML = finding(places.STATE, hazard);
+  $('#finding').innerHTML = finding(places.STATE, hazard, state.level);
   if (state.selected) {
     const top = $('#panel').scrollTop;
     openPanel(state.selected);
@@ -140,7 +145,21 @@ function setHazard(hazard) {
   updateLegend();
 }
 
+// Switches High or Medium off and on for every wildfire number and the map. Switching off the last one brings both back.
+function toggleLevel(btn) {
+  const k = btn.dataset.level, other = k === 'hi' ? 'mo' : 'hi';
+  state.level = state.level === 'all' ? other : 'all';
+  const home = ['#level-controls', '.hz-card', '.assets'].find((s) => btn.closest(s));
+  const open = ['.assets .more', '.where .more'].filter((s) => $(s)?.open);
+  showLevels(map, state.level);
+  popup?.remove();
+  setHazard(state.hazard);
+  open.forEach((s) => { if ($(s)) $(s).open = true; });
+  $(`${home} [data-level="${k}"]`)?.focus({ preventScroll: true });
+}
+
 function bindSidebar() {
+  $('#level-controls').addEventListener('click', (e) => { const b = e.target.closest('[data-level]'); if (b) toggleLevel(b); });
   $$('.hazard').forEach((b) => b.addEventListener('click', () => setHazard(b.dataset.hazard)));
   $('#risk-only').addEventListener('change', (e) => { state.riskOnly = e.target.checked; updateAssets(); });
   $$('.segmented button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -233,6 +252,8 @@ function bindGeocoder() {
 function bindPanel() {
   $('#panel-close').addEventListener('click', closePanel);
   $('#panel').addEventListener('click', (e) => {
+    const level = e.target.closest('[data-level]');
+    if (level) return toggleLevel(level);
     const pick = e.target.closest('[data-pick]');
     if (pick) return setHazard(pick.dataset.pick);
     const go = e.target.closest('[data-goto]');

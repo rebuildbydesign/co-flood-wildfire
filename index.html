@@ -85,6 +85,7 @@
         <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span>Current Flood Risk</button>
         <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span>Current Wildfire Risk</button>
         <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span>Current Flood x Wildfire Risk</button>
+        <div id="level-controls" hidden></div>
       </div>
 
       <div id="legend-controls" class="legend-controls"></div>
@@ -93,7 +94,7 @@
       <button id="assets-toggle" class="pill" aria-pressed="false">Show Public Assets</button>
       <fieldset id="asset-types" class="asset-types" hidden>
         <legend class="sr-only">Asset types</legend>
-        <label class="check risk-only"><input type="checkbox" id="risk-only" checked><span id="risk-only-label">Only Assets at High Risk</span></label>
+        <label class="check risk-only"><input type="checkbox" id="risk-only" checked><span id="risk-only-label">Only Assets at Risk</span></label>
         <div class="asset-types-actions">
           <button type="button" data-all="1">All</button>
           <button type="button" data-all="0">None</button>

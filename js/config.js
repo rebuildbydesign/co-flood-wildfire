@@ -10,19 +10,18 @@ export const VIEWS = {
 };
 
 export const COLORS = {
+  fireMo: '#f27407', fireHi: '#e02b20', // wildfire Medium and High; same as --fire-mo and --fire-hi in app.css
   flood: '#3a7fc3', floodLite: '#a5d5f1',
   hatchBg: '#26292b', hatchLine: '#6d7275',
   fire: '#f27407', fireLite: '#ffa45c', both: '#8b5cf6', bothLite: '#c9b6ff',
   assetNo: '#5f6468', outline: '#ffffff', selected: '#ffffff',
 };
 
-// One wildfire threshold: medium or higher (Colorado 40th percentile and up) on half or more of the land.
-export const FIRE_WORDS = { one: 'at High Wildfire Risk', low: 'at high wildfire risk', title: 'Property at High Wildfire Risk' };
-
+// Elevated = Medium or High: Colorado's 40th percentile and up on half or more of the land. High = the 70th and up.
 export const HAZARDS = {
   flood: { label: 'Current Flood Risk', css: 'hz-flood', gap: 'gap', words: 'at high flood risk' },
-  fire: { label: 'Current Wildfire Risk', css: 'hz-fire', gap: 'fg', words: FIRE_WORDS.low },
-  both: { label: 'Current Flood x Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at high risk of both' },
+  fire: { label: 'Current Wildfire Risk', css: 'hz-fire', gap: 'fg', words: 'at elevated wildfire risk' },
+  both: { label: 'Current Flood x Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at flood and wildfire risk' },
 };
 
 // parcels: from here each property is its own shape and can be clicked; before it, tiles are merged and simplified.
@@ -48,15 +47,14 @@ export const ASSET_TYPES = {
   WASTEWATER: 'Wastewater Plants',
 };
 
-// Asset codes: y = flood, w = wildfire, b = both, n = neither, m = no flood map and not in wildfire land.
-// Until the wildfire results for public assets are in (ready = false), n and m speak only about flood.
-export const assetStatus = (code, ready) => ({
-  b: 'High flood and wildfire risk',
-  y: 'High flood risk',
-  w: 'High wildfire risk',
-  n: ready ? 'Not at high risk of either' : 'Not at high flood risk',
-  m: ready ? 'Not at high wildfire risk. No flood map available here.' : 'No flood map available here',
-})[code];
+// Asset codes: f: y = flood, w = wildfire, b = both, n = neither, m = no flood map. fl: the flood code alone (y, n, m). w: 2 = High, 1 = Medium, 0 = neither.
+export const fireLevel = (w) => ({ 2: 'High', 1: 'Medium' })[w] ?? 'Below Medium';
+export const floodLevel = (fl) => ({ y: 'High', m: 'No flood map here' })[fl] ?? 'Not high';
+
+// Wildfire levels switched on: all, hi (High only) or mo (Medium only).
+export const LEVEL_WORDS = { all: 'elevated', hi: 'high', mo: 'medium' };
+export const hazardWords = (hz, lv) => (lv === 'all' || hz === 'flood' ? HAZARDS[hz].words
+  : `at ${hz === 'both' ? 'flood and ' : ''}${LEVEL_WORDS[lv]} wildfire risk`);
 
 export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Nov 2026, or a newer state study or FEMA draft map in 7 counties with no final FEMA map)';
 
