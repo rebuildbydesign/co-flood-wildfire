@@ -1,7 +1,8 @@
 // HTML for the place panel, asset popups, legend, statewide card and About box.
 // One panel component serves every level (state, county, town).
 
-import { ASSET_TYPES, fireLevel, floodLevel, FLOODPLAIN_LABEL, HAZARDS, hazardWords, LEVEL_WORDS } from './config.js';
+import { iconSvg } from './assets.js';
+import { ASSET_TYPES, fireLevel, floodLevel, FLOODPLAIN_LABEL, HAZARDS, hazardWords } from './config.js';
 import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 import { atLevel } from './levels.js';
 
@@ -150,7 +151,7 @@ export function assetPopup(f, ready) {
 
 export function assetTip(f, ready) {
   const a = f.properties;
-  return `<div class="asset-tip"><strong>${esc(titleCase(a.n) || ASSET_TYPES[a.a])}</strong>${levels(a, ready)}</div>`;
+  return `<div class="asset-tip"><span class="tip-type">${iconSvg(a.a)}${ASSET_TYPES[a.a]}</span><strong>${esc(titleCase(a.n) || 'Unnamed')}</strong>${levels(a, ready)}</div>`;
 }
 
 export function finding(colorado, hz, lv) {
@@ -167,7 +168,8 @@ export function finding(colorado, hz, lv) {
     <p class="fine">${state[hz].counties_run} of 64 counties measured so far.</p>`;
 }
 
-export function legend(hz, assetsOn, riskOnly, ready, lv) {
+export function legend(hz, assetsOn, riskOnly, ready, lv, counts) {
+  const words = hazardWords(ready ? hz : 'flood', lv); // at high flood risk
   const on = (k, html) => (lv === 'all' || lv === k ? html : '');
   const h = HAZARDS[hz];
   const li = (cls, text, style = '') => `<li><span class="${cls}"${style && ` style="${style}"`}></span>${text}</li>`;
@@ -180,10 +182,8 @@ export function legend(hz, assetsOn, riskOnly, ready, lv) {
       ${hz === 'fire' ? '' : li('sw sw-dots', 'No flood map available')}</ul>
     ${hz === 'fire' ? '<p class="legend-note">Large parcels look bigger than their share of properties.</p>' : ''}
     ${assetsOn ? `<div class="legend-title legend-sub">Public Assets${ready ? '' : ' (Flood Only for Now)'}</div><ul class="legend-list">
-      ${!ready || hz === 'flood' || !riskOnly ? li('dot dot-y', 'High flood risk') : ''}
-      ${ready && (hz === 'fire' || !riskOnly) ? on('hi', li('dot dot-y dot-hi', 'High wildfire risk')) + on('mo', li('dot dot-y dot-mo', 'Medium wildfire risk')) : ''}
-      ${ready && hz !== 'fire' ? li('dot dot-y dot-b', `Flood and ${lv === 'all' ? '' : `${LEVEL_WORDS[lv]} `}wildfire risk`) : ''}
-      ${riskOnly ? '' : li('dot dot-n', ready ? 'Not at risk' : 'Not at high flood risk') + li('dot dot-m', 'No flood map available')}</ul>` : ''}`;
+      ${counts ? li('dot dot-count', riskOnly ? `Number ${words} in each county` : 'Number in each county')
+    : li('dot dot-asset', words.replace(/^at (.)/, (_, x) => x.toUpperCase())) + (riskOnly ? '' : li('dot dot-n', `Not ${words}${ready && hz === 'fire' ? '' : ', or no flood map'}`))}</ul>` : ''}`;
 }
 
 export function firePopup(f) {

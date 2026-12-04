@@ -14,7 +14,8 @@ export const COLORS = {
   flood: '#3a7fc3', floodLite: '#a5d5f1',
   hatchBg: '#26292b', hatchLine: '#6d7275',
   fire: '#f27407', fireLite: '#ffa45c', both: '#8b5cf6', bothLite: '#c9b6ff',
-  assetNo: '#5f6468', outline: '#ffffff', selected: '#ffffff',
+  asset: '#74c476', assetNo: '#8b9094', // asset: same as --accent in app.css
+  outline: '#ffffff', selected: '#ffffff',
 };
 
 // Elevated = Medium or High: Colorado's 40th percentile and up on half or more of the land. High = the 70th and up.
@@ -25,7 +26,8 @@ export const HAZARDS = {
 };
 
 // parcels: from here each property is its own shape and can be clicked; before it, tiles are merged and simplified.
-export const ZOOM = { parcels: 11, assetShapes: 9, gapsFade: [9, 12] };
+// Public assets: county counts, then dots from assetDots, then icons from assetIcons.
+export const ZOOM = { parcels: 11, assetDots: 7.8, assetIcons: 11, gapsFade: [9, 12] };
 
 export const ASSET_TYPES = {
   AIRPORT: 'Airports',

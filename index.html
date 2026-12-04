@@ -19,14 +19,14 @@
     #gate { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; padding: 24px; background: var(--bg); }
     html.gate-open #gate { display: none; }
     html:not(.gate-open) body > :not(#gate) { visibility: hidden; }
-    .gate-card { width: 100%; max-width: 440px; padding: 28px; background: var(--surface); border-left: 5px solid var(--rbd-yellow); }
+    .gate-card { width: 100%; max-width: 440px; padding: 28px; background: var(--surface); border-left: 5px solid var(--accent); }
     .gate-card img { display: block; margin-bottom: 22px; }
-    .gate-card h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.2; color: var(--rbd-yellow); }
+    .gate-card h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.2; color: var(--accent); }
     .gate-card p { margin: 0 0 18px; font-size: 16px; color: #ddd; }
     .gate-row { display: flex; gap: 8px; }
     .gate-row input { flex: 1; min-width: 0; padding: 11px 12px; font: 16px var(--font); color: #000; background: #fff; border: 2px solid #fff; border-radius: 0; }
-    .gate-row input:focus { outline: none; border-color: var(--rbd-yellow); }
-    .gate-row button { padding: 11px 20px; font-size: 16px; font-weight: 700; color: #000; background: var(--rbd-yellow); border: 0; cursor: pointer; }
+    .gate-row input:focus { outline: none; border-color: var(--accent); }
+    .gate-row button { padding: 11px 20px; font-size: 16px; font-weight: 700; color: #000; background: var(--accent); border: 0; cursor: pointer; }
     .gate-card .gate-err { min-height: 24px; margin: 10px 0 0; color: var(--fire-lite); }
   </style>
   <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">

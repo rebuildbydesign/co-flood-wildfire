@@ -1,17 +1,19 @@
 // Wires the sidebar, map and panel together. All numbers come prebuilt from data/.
 
-import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS } from './config.js';
+import { ASSET_LAYERS, iconSvg, pickAsset, setAssets, typeCount } from './assets.js';
+import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
-import { ALL_ASSET_TYPES, ASSET_LAYERS, addLayers, placeLayer, setAssets, setSelected, showHazard, showLevels, showView } from './layers.js';
+import { addLayers, placeLayer, setSelected, showHazard, showLevels, showView } from './layers.js';
 import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup, placePanel } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const ALL_ASSET_TYPES = Object.keys(ASSET_TYPES);
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
 const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
-let map, places, shapes, popup, hoverTip, placeTip, hovered = null;
+let map, places, shapes, popup, picked = null, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
   const get = (url) => fetch(url).then((r) => {
@@ -104,23 +106,27 @@ function setView(view, { keepPanel = false } = {}) {
 }
 
 function fillAssetTypes() {
-  const total = (code) => places.STATE.assets[code]?.[0] ?? 0;
   if (!places.STATE.asset_fire) $('#risk-only-label').textContent = 'Only Assets at High Flood Risk';
   $('#asset-type-list').innerHTML = Object.entries(ASSET_TYPES).map(([code, label]) =>
-    `<label class="check"><input type="checkbox" value="${code}" checked>${label}<span class="check-count">${count(total(code))}</span></label>`).join('');
+    `<label class="check"><input type="checkbox" value="${code}" checked><span class="type-icon">${iconSvg(code)}</span>${label}<span class="check-count"></span></label>`).join('');
 }
 
 function updateAssets() {
-  setAssets(map, state.assetsOn, state.assetTypes, state.riskOnly, state.hazard, places.STATE.asset_fire, state.level);
+  const s = { on: state.assetsOn, types: state.assetTypes, riskOnly: state.riskOnly, hazard: state.hazard, level: state.level, ready: places.STATE.asset_fire };
+  setAssets(map, places, s);
+  if (picked && !(s.on && s.types.has(picked.properties.a))) popup?.remove();
   $('#assets-toggle').setAttribute('aria-pressed', String(state.assetsOn));
   $('#assets-toggle').textContent = state.assetsOn ? 'Hide Public Assets' : 'Show Public Assets';
   $('#asset-types').hidden = !state.assetsOn;
-  $$('#asset-type-list input').forEach((i) => { i.checked = state.assetTypes.has(i.value); });
+  $$('#asset-type-list input').forEach((i) => {
+    i.checked = state.assetTypes.has(i.value);
+    $('.check-count', i.parentElement).textContent = count(typeCount(places.STATE, i.value, s)); // what the map is showing
+  });
   updateLegend();
 }
 
 function updateLegend() {
-  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level);
+  const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level, map.getZoom() < ZOOM.assetDots);
   $('#legend').innerHTML = html;
   $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
@@ -181,16 +187,34 @@ function bindSidebar() {
 
 // ---------- map events ----------
 
-function showPopup(lngLat, html) {
+function showPopup(lngLat, html, offset = 0) {
   popup?.remove();
-  popup = new mapboxgl.Popup({ maxWidth: '280px', className: 'map-pop' }).setLngLat(lngLat).setHTML(html).addTo(map);
+  popup = new mapboxgl.Popup({ maxWidth: '280px', offset, className: 'map-pop' }).setLngLat(lngLat).setHTML(html).addTo(map);
 }
 
-// One-line name tip on hovering an asset point (mouse only; phones tap for the full popup).
+// The popup sits off the asset, never on it, and the asset keeps its ring until the popup closes.
+function openAsset(f, lngLat) {
+  hoverTip?.remove(); hoverTip = null;
+  const html = assetPopup(f, places.STATE.asset_fire);
+  if (f.geometry.type !== 'Point') return showPopup(lngLat, html); // a park or Superfund boundary
+  showPopup(f.geometry.coordinates, html, 40);
+  picked = f;
+  pickAsset(map, f);
+  popup.on('close', () => { picked = null; pickAsset(map, null); });
+}
+
+// A county's count: open the county and go close enough to see its dots, clear of the popup.
+function openCount(f) {
+  selectPlace(f.properties.id, { fit: false });
+  const m = $('#map').getBoundingClientRect(), a = freeArea();
+  map.flyTo({ center: f.geometry.coordinates, zoom: 8.8, offset: [(a.x0 + a.x1 - m.width) / 2, (a.y0 + a.y1 - m.height) / 2] });
+}
+
+// Type, name and risk on hovering an asset (mouse only; phones tap for the full popup).
 function updateHoverTip(e) {
-  const f = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ['assets'] })[0];
-  if (!f) { hoverTip?.remove(); hoverTip = null; return; }
-  hoverTip ??= new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-pop hover-pop' });
+  const f = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ['assets-icons', 'assets'] })[0];
+  if (!f || f.properties.id === picked?.properties.id) { hoverTip?.remove(); hoverTip = null; return; }
+  hoverTip ??= new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 22, className: 'map-pop hover-pop' });
   hoverTip.setLngLat(f.geometry.coordinates).setHTML(assetTip(f, places.STATE.asset_fire)).addTo(map);
 }
 
@@ -205,8 +229,10 @@ function bindMap() {
   const fills = () => ['fill', 'noparcels', 'notrun', 'nofema'].map((p) => placeLayer(state.view, p));
 
   map.on('click', (e) => {
+    const countHit = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ['asset-counts'] })[0];
+    if (countHit) return openCount(countHit);
     const asset = state.assetsOn && map.queryRenderedFeatures(e.point, { layers: ASSET_LAYERS })[0];
-    if (asset) { hoverTip?.remove(); hoverTip = null; return showPopup(e.lngLat, assetPopup(asset, places.STATE.asset_fire)); }
+    if (asset) return openAsset(asset, e.lngLat);
     const fire = map.queryRenderedFeatures(e.point, { layers: ['fire', 'both'] })[0];
     if (fire) return showPopup(e.lngLat, firePopup(fire));
     const parcel = map.queryRenderedFeatures(e.point, { layers: ['parcels'] })[0];
@@ -226,10 +252,13 @@ function bindMap() {
       hovered = { src, id: f.id };
       map.setFeatureState({ source: src, id: f.id }, { hover: true });
     }
-    const clickable = f || map.queryRenderedFeatures(e.point, { layers: state.assetsOn ? [...ASSET_LAYERS, 'parcels'] : ['parcels'] }).length;
+    const clickable = f || map.queryRenderedFeatures(e.point, { layers: state.assetsOn ? [...ASSET_LAYERS, 'asset-counts', 'parcels'] : ['parcels'] }).length;
     map.getCanvas().style.cursor = clickable ? 'pointer' : '';
     if (matchMedia('(hover: hover)').matches) { updateHoverTip(e); updatePlaceTip(e, f); }
   });
+  // The legend follows the switch from county counts to dots.
+  let counts = map.getZoom() < ZOOM.assetDots;
+  map.on('zoom', () => { const c = map.getZoom() < ZOOM.assetDots; if (c !== counts) { counts = c; updateLegend(); } });
   map.getCanvas().addEventListener('mouseleave', () => { hoverTip?.remove(); placeTip?.remove(); hoverTip = placeTip = null; });
 
 }
@@ -280,7 +309,7 @@ async function init() {
   const styleReady = new Promise((resolve) => map.once('style.load', resolve));
   [{ places, shapes }] = await Promise.all([loadData(), styleReady]);
 
-  addLayers(map, shapes);
+  await addLayers(map, shapes);
   fillPlaceSelect();
   fillAssetTypes();
   bindSidebar();
