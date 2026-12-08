@@ -79,7 +79,7 @@ function addPlaceLayers(map, view, data, before) {
 }
 
 // Outline widths [normal, hovered] at zoom 6 and zoom 11. Towns are small, so theirs start thinner.
-const LINE = { county: [[0.9, 2.4], [1.8, 3.2]], town: [[0.5, 1.8], [1.5, 3]] };
+const LINE = { county: [[0.9, 2.4], [1.8, 3.2]], town: [[0.5, 1.8], [1.5, 3]], house: [[0.9, 2.6], [1.8, 3.4]], senate: [[1, 2.6], [2, 3.4]], congress: [[1.4, 3], [2.4, 3.6]] };
 const hoverWidth = (normal, hover) => ['case', ['boolean', ['feature-state', 'hover'], false], hover, normal];
 
 function addPlaceLines(map, view, before) {
@@ -180,7 +180,18 @@ export function showHazard(map, hazard) {
 
 export const placeLayer = (view, part) => `places-${view}-${part}`;
 
-export async function addLayers(map, places) {
+// District numbers on the map, so a district can be found without the list.
+function addLabels(map, view, data) {
+  map.addSource(`labels-${view}`, { type: 'geojson', data });
+  map.addLayer({
+    id: `labels-${view}`, type: 'symbol', source: `labels-${view}`,
+    layout: { visibility: 'none', 'text-field': ['get', 'NUM'], 'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 5, view === 'congress' ? 22 : 13, 10, view === 'congress' ? 30 : 20] },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 1.6 },
+  });
+}
+
+export async function addLayers(map, places, labels = {}) {
   addPatterns(map);
   // Keep basemap labels on top of our fills.
   const firstSymbol = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
@@ -188,6 +199,7 @@ export async function addLayers(map, places) {
   addHazardLayers(map, firstSymbol);
   for (const view of Object.keys(VIEWS)) addPlaceLines(map, view, firstSymbol);
   await addAssetLayers(map, tiles('shapes'));
+  for (const [view, data] of Object.entries(labels)) addLabels(map, view, data);
 }
 
 export function showView(map, view) {
@@ -195,6 +207,11 @@ export function showView(map, view) {
     for (const part of ['fill', 'noparcels', 'notrun', 'nofema', 'line', 'selected']) {
       map.setLayoutProperty(placeLayer(v, part), 'visibility', v === view ? 'visible' : 'none');
     }
+    if (map.getLayer(`labels-${v}`)) map.setLayoutProperty(`labels-${v}`, 'visibility', v === view ? 'visible' : 'none');
+  }
+  // District views keep the county gap patterns: no data inside a district never reads as low risk.
+  if (!['county', 'town'].includes(view)) {
+    for (const part of ['noparcels', 'nofema']) map.setLayoutProperty(placeLayer('county', part), 'visibility', 'visible');
   }
 }
 

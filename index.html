@@ -72,9 +72,16 @@
       <p class="intro placeholder">Intro text to come.</p>
 
       <h2>Step 1: Find a Place</h2>
-      <div class="segmented" role="radiogroup" aria-label="Add up the numbers by">
+      <p class="seg-label">By Place</p>
+      <div class="segmented" role="radiogroup" aria-label="Add up the numbers by place">
         <button role="radio" data-view="county" aria-checked="true">County</button>
         <button role="radio" data-view="town" aria-checked="false">Municipality</button>
+      </div>
+      <p class="seg-label">By Legislative District</p>
+      <div class="segmented" role="radiogroup" aria-label="Add up the numbers by district">
+        <button role="radio" data-view="house" aria-checked="false">State House</button>
+        <button role="radio" data-view="senate" aria-checked="false">State Senate</button>
+        <button role="radio" data-view="congress" aria-checked="false">Congress</button>
       </div>
       <label class="sr-only" for="place-select">Pick a place</label>
       <select id="place-select"></select>

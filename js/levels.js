@@ -18,6 +18,8 @@ export function atLevel(p, lv) {
     // asset row: [total, flood, no flood map, wildfire, both, High part of wildfire]
     assets: Object.fromEntries(Object.entries(p.assets).map(([t, [n, flood, noMap, fire = 0, both = 0, hi = 0, bothHi = 0]]) =>
       [t, [n, flood, noMap, pick(fire, hi, lv), pick(both, bothHi, lv), lv === 'mo' ? 0 : hi]])),
+    by_county: p.by_county && Object.fromEntries(Object.entries(p.by_county).map(([c, [flood, fire, both, hi, bothHi]]) =>
+      [c, [flood, pick(fire, hi, lv), pick(both, bothHi, lv)]])),
     by_town: p.by_town && Object.fromEntries(Object.entries(p.by_town).map(([t, [flood, fire, both, hi, bothHi]]) =>
       [t, [flood, pick(fire, hi, lv), pick(both, bothHi, lv)]])),
   };

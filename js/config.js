@@ -7,7 +7,14 @@ export const CO_BOUNDS = [[-109.06, 36.99], [-102.04, 41.0]];
 export const VIEWS = {
   county: { label: 'County', file: 'data/county.geojson', pick: 'Select a County' },
   town: { label: 'Municipality', file: 'data/town.geojson', pick: 'Select a Municipality' },
+  house: { label: 'State House', file: 'data/house.geojson', labels: 'data/house_labels.geojson', pick: 'Select a State House District' },
+  senate: { label: 'State Senate', file: 'data/senate.geojson', labels: 'data/senate_labels.geojson', pick: 'Select a State Senate District' },
+  congress: { label: 'Congress', file: 'data/congress.geojson', labels: 'data/congress_labels.geojson', pick: 'Select a Congressional District' },
 };
+export const DISTRICT_VIEWS = ['house', 'senate', 'congress'];
+// Who holds each seat. Names come from the Jan 2027 rosters, checked before anything is printed.
+export const SEAT = { house: 'Representative', senate: 'Senator', congress: 'Representative' };
+export const CHAMBER = { house: 'Colorado State House', senate: 'Colorado State Senate', congress: 'US House of Representatives' };
 
 export const COLORS = {
   fireMo: '#f27407', fireHi: '#e02b20', // wildfire Medium and High; same as --fire-mo and --fire-hi in app.css

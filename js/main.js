@@ -1,11 +1,12 @@
 // Wires the sidebar, map and panel together. All numbers come prebuilt from data/.
 
 import { ASSET_LAYERS, iconSvg, pickAsset, setAssets, typeCount } from './assets.js';
-import { ASSET_TYPES, BASEMAP, CO_BOUNDS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, BASEMAP, CO_BOUNDS, DISTRICT_VIEWS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
 import { addLayers, placeLayer, setSelected, showHazard, showLevels, showView } from './layers.js';
-import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup, placePanel } from './panel.js';
+import { placePanel } from './popup.js';
+import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -13,27 +14,32 @@ const ALL_ASSET_TYPES = Object.keys(ASSET_TYPES);
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
 const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
-let map, places, shapes, popup, picked = null, hoverTip, placeTip, hovered = null;
+let map, places, shapes, labels, popup, picked = null, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
   const get = (url) => fetch(url).then((r) => {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   });
-  const [p, county, town] = await Promise.all([get('data/places.json'), get(VIEWS.county.file), get(VIEWS.town.file)]);
-  return { places: p, shapes: { county, town } };
+  const views = Object.keys(VIEWS), withLabels = views.filter((v) => VIEWS[v].labels);
+  const [p, ...rest] = await Promise.all([get('data/places.json'), ...views.map((v) => get(VIEWS[v].file)), ...withLabels.map((v) => get(VIEWS[v].labels))]);
+  return { places: p, shapes: Object.fromEntries(views.map((v, i) => [v, rest[i]])),
+    labels: Object.fromEntries(withLabels.map((v, i) => [v, rest[views.length + i]])) };
 }
 
 // ---------- panel + selection ----------
 
 function mapPadding() {
   if (isMobile()) return { top: 40, bottom: Math.round(innerHeight * 0.55), left: 30, right: 30 };
-  const panel = state.selected ? Math.min(800, innerWidth - 420) : 0;
-  return { top: 60, bottom: 60, left: 60, right: panel + 40 };
+  const panel = state.selected ? $('#panel').offsetWidth || 690 : 0;
+  const w = $('#map').clientWidth; // keep 160px of map free, or Mapbox can't fit the place (NaN) on ~1200px screens
+  return { top: 60, bottom: 60, left: 60, right: Math.max(40, Math.min(panel + 40, w - 220)) };
 }
 
 function openPanel(id) {
-  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level);
+  const open = $$('#panel details[data-k][open]').map((d) => d.dataset.k); // folded sections stay as they were
+  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level, { id, address: state.address, ready: places.STATE.asset_fire });
+  open.forEach((k) => { const d = $(`#panel details[data-k="${k}"]`); if (d) d.open = true; });
   $('#panel').hidden = false;
   $('#finding').hidden = true;
   $('#panel').scrollTop = 0;
@@ -71,9 +77,10 @@ function closeControls() {
   $('#sidebar-toggle').setAttribute('aria-expanded', 'false');
 }
 
-function selectPlace(id, { fit = true, at } = {}) {
+function selectPlace(id, { fit = true, at, address = null } = {}) {
   const level = places[id]?.level;
   if (!level || level === 'state') return;
+  state.address = address; // the districts of a searched address, shown at the top of the popup
   if (level !== state.view) setView(level, { keepPanel: true });
   state.selected = id;
   setSelected(map, state.view, id);
@@ -92,7 +99,7 @@ function selectPlace(id, { fit = true, at } = {}) {
 function fillPlaceSelect() {
   const options = shapes[state.view].features
     .map((f) => f.properties)
-    .sort((a, b) => a.NAME.localeCompare(b.NAME));
+    .sort((a, b) => (a.NUM && b.NUM ? a.NUM - b.NUM : a.NAME.localeCompare(b.NAME)));
   $('#place-select').innerHTML = `<option value="">${VIEWS[state.view].pick}</option>`
     + options.map((p) => `<option value="${p.PLACE_ID}">${p.NAME}</option>`).join('');
 }
@@ -155,6 +162,7 @@ function setHazard(hazard) {
 function toggleLevel(btn) {
   const k = btn.dataset.level, other = k === 'hi' ? 'mo' : 'hi';
   state.level = state.level === 'all' ? other : 'all';
+  document.body.dataset.lv = state.level; // wildfire colours follow the levels on: High only = red everywhere
   const home = ['#level-controls', '.hz-card', '.assets'].find((s) => btn.closest(s));
   const open = ['.assets .more', '.where .more'].filter((s) => $(s)?.open);
   showLevels(map, state.level);
@@ -272,7 +280,8 @@ function bindGeocoder() {
   geocoder.on('result', ({ result }) => {
     const pt = result.center;
     const hit = shapes[state.view].features.find((f) => containsPoint(f.geometry, pt));
-    if (hit) selectPlace(hit.properties.PLACE_ID, { fit: false });
+    const address = Object.fromEntries(DISTRICT_VIEWS.map((v) => [v, shapes[v].features.find((f) => containsPoint(f.geometry, pt))?.properties.PLACE_ID]));
+    if (hit) selectPlace(hit.properties.PLACE_ID, { fit: false, address });
     const m = $('#map').getBoundingClientRect(), f = hit ? freeArea() : { x0: 0, x1: m.width, y0: 0, y1: m.height };
     map.flyTo({ center: pt, zoom: 13, offset: [(f.x0 + f.x1 - m.width) / 2, (f.y0 + f.y1 - m.height) / 2] });
   });
@@ -307,9 +316,9 @@ async function init() {
   window.coMap = map; // handle for automated render checks
 
   const styleReady = new Promise((resolve) => map.once('style.load', resolve));
-  [{ places, shapes }] = await Promise.all([loadData(), styleReady]);
+  [{ places, shapes, labels }] = await Promise.all([loadData(), styleReady]);
 
-  await addLayers(map, shapes);
+  await addLayers(map, shapes, labels);
   fillPlaceSelect();
   fillAssetTypes();
   bindSidebar();
