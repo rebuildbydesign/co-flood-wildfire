@@ -80,12 +80,12 @@ function gapLine(p) {
   return `<details class="c-gaps" data-k="gaps"><summary>Some totals are low: data gaps in ${p.gaps.length} ${p.gaps.length > 1 ? 'counties' : 'county'}</summary><p>${items.join('. ')}.</p></details>`;
 }
 
-// Public assets for one hazard, most at risk first. Where FEMA mapped only part of a place, flood and both count the mapped part.
+// Public assets for one hazard, highest share at risk first. Where FEMA mapped only part of a place, flood and both count the mapped part.
 function assetSection(p, hz) {
   const rows = Object.entries(p.assets).map(([t, [n, flood, noMap, fire = 0, both = 0]]) => ({ name: ASSET_TYPES[t], n: hz !== 'fire' && p.partial_fema ? n - noMap : n, hit: { flood, fire, both }[hz] }))
     .filter((r) => r.n);
   if (!rows.length) return '';
-  const hit = rows.filter((r) => r.hit).sort((a, b) => b.hit - a.hit || a.n - b.n);
+  const hit = rows.filter((r) => r.hit).sort((a, b) => b.hit / b.n - a.hit / a.n || a.name.localeCompare(b.name)); // longest bar first, ties A to Z
   const list = (rs) => `<ul class="c-bars ${HAZARDS[hz].css}">${rs.map((r) => `<li><span>${r.name}</span><span class="c-num">${count(r.hit)} of ${count(r.n)}</span><b class="c-pct">${pct(r.hit / r.n)}</b>
     <i style="--w:${(100 * r.hit) / r.n}%"></i></li>`).join('')}</ul>`;
   const total = rows.reduce((s, r) => s + r.n, 0), atRisk = rows.reduce((s, r) => s + r.hit, 0);
