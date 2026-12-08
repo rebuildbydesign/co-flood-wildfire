@@ -86,7 +86,7 @@ function assetSection(p, hz) {
     .filter((r) => r.n);
   if (!rows.length) return '';
   const hit = rows.filter((r) => r.hit).sort((a, b) => b.hit - a.hit || a.n - b.n);
-  const list = (rs) => `<ul class="c-bars ${HAZARDS[hz].css}">${rs.map((r) => `<li><span>${r.name}</span><span class="c-num">${count(r.hit)} of ${count(r.n)}</span>
+  const list = (rs) => `<ul class="c-bars ${HAZARDS[hz].css}">${rs.map((r) => `<li><span>${r.name}</span><span class="c-num">${count(r.hit)} of ${count(r.n)}</span><b class="c-pct">${pct(r.hit / r.n)}</b>
     <i style="--w:${(100 * r.hit) / r.n}%"></i></li>`).join('')}</ul>`;
   const total = rows.reduce((s, r) => s + r.n, 0), atRisk = rows.reduce((s, r) => s + r.hit, 0);
   const noMap = hz !== 'fire' && p.no_fema;
