@@ -317,9 +317,10 @@ async function init() {
   await window.gateOpen; // password page (index.html); no effect once it is deleted
   mapboxgl.accessToken = MAPBOX_TOKEN;
   map = new mapboxgl.Map({
-    container: 'map', style: BASEMAP, bounds: CO_BOUNDS, projection: 'mercator',
+    container: 'map', style: BASEMAP, bounds: CO_BOUNDS, projection: 'mercator', maxBounds: [[-124, 27], [-88, 50]], // no panning far from Colorado
     fitBoundsOptions: { padding: isMobile() ? { top: 50, bottom: 300, left: 20, right: 20 } : { top: 40, bottom: 40, left: 40, right: 330 } }, // clear of the statewide card attributionControl: true,
   });
+  map.setMinZoom(Math.max(0, map.getZoom() - 0.75)); // zoom out only a little past the statewide view
   map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
   window.coMap = map; // handle for automated render checks
 

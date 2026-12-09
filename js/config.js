@@ -22,7 +22,7 @@ export const COLORS = {
   hatchBg: '#26292b', hatchLine: '#6d7275',
   fire: '#f27407', fireLite: '#ffa45c', both: '#8b5cf6', bothLite: '#c9b6ff',
   asset: '#74c476', assetNo: '#8b9094', // asset: same as --accent in app.css
-  outline: '#ffffff', selected: '#ffffff',
+  outline: '#ffffff', selected: '#74c476', // selected = the green accent (--accent), Judy 9 Dec
 };
 
 // Elevated = Medium or High: Colorado's 40th percentile and up on half or more of the land. High = the 70th and up.

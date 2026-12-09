@@ -85,6 +85,12 @@ const hoverWidth = (normal, hover) => ['case', ['boolean', ['feature-state', 'ho
 function addPlaceLines(map, view, before) {
   const src = `places-${view}`;
   const vis = { visibility: view === 'county' ? 'visible' : 'none' };
+  // Picked place stands out: everything else in this view fades back (matches nothing until a place is picked).
+  map.addLayer({
+    id: `${src}-dim`, type: 'fill', source: src, layout: vis,
+    filter: ['==', ['get', 'PLACE_ID'], '__none__'],
+    paint: { 'fill-color': '#000000', 'fill-opacity': 0.55 },
+  }, before);
   map.addLayer({
     id: `${src}-line`, type: 'line', source: src, layout: vis,
     paint: {
@@ -94,9 +100,14 @@ function addPlaceLines(map, view, before) {
     },
   }, before);
   map.addLayer({
+    id: `${src}-casing`, type: 'line', source: src, layout: vis,
+    filter: ['==', ['get', 'PLACE_ID'], ''],
+    paint: { 'line-color': '#000000', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 7, 11, 9] }, // dark edge so the white shows on light blue
+  }, before);
+  map.addLayer({
     id: `${src}-selected`, type: 'line', source: src, layout: vis,
     filter: ['==', ['get', 'PLACE_ID'], ''],
-    paint: { 'line-color': COLORS.selected, 'line-width': 4 },
+    paint: { 'line-color': COLORS.selected, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3.5, 11, 5] },
   }, before);
 }
 
@@ -204,7 +215,7 @@ export async function addLayers(map, places, labels = {}) {
 
 export function showView(map, view) {
   for (const v of Object.keys(VIEWS)) {
-    for (const part of ['fill', 'noparcels', 'notrun', 'nofema', 'line', 'selected']) {
+    for (const part of ['fill', 'noparcels', 'notrun', 'nofema', 'dim', 'line', 'casing', 'selected']) {
       map.setLayoutProperty(placeLayer(v, part), 'visibility', v === view ? 'visible' : 'none');
     }
     if (map.getLayer(`labels-${v}`)) map.setLayoutProperty(`labels-${v}`, 'visibility', v === view ? 'visible' : 'none');
@@ -216,7 +227,10 @@ export function showView(map, view) {
 }
 
 export function setSelected(map, view, placeId) {
-  map.setFilter(placeLayer(view, 'selected'), ['==', ['get', 'PLACE_ID'], placeId || '']);
+  const id = placeId || '';
+  map.setFilter(placeLayer(view, 'selected'), ['==', ['get', 'PLACE_ID'], id]);
+  map.setFilter(placeLayer(view, 'casing'), ['==', ['get', 'PLACE_ID'], id]);
+  map.setFilter(placeLayer(view, 'dim'), id ? ['!=', ['get', 'PLACE_ID'], id] : ['==', ['get', 'PLACE_ID'], '__none__']);
 }
 
 // Show only the wildfire levels switched on.
