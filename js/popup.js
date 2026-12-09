@@ -1,4 +1,4 @@
-// The place popup: who lives here and all three hazards side by side on the left; public assets, places and districts on the right.
+// The place popup: name, hazard tabs, the picked hazard's numbers + public assets, then places and districts; all three hazards side by side folded at the bottom.
 // Same for every level (county, municipality, State House, State Senate, Congress). All numbers come prebuilt in places.json.
 
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
@@ -12,6 +12,7 @@ const TOP_ASSETS = 5;
 const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
 const about = (n) => count(Math.round(n / (n < 10000 ? 100 : 1000)) * (n < 10000 ? 100 : 1000));
 const isDistrict = (p) => DISTRICT_VIEWS.includes(p.level);
+const titleWords = (s) => s.replace(/\b(?!at\b|and\b)\w/g, (c) => c.toUpperCase()); // at high flood risk -> at High Flood Risk
 const chev = '<span class="c-chev" aria-hidden="true">›</span>';
 
 // A hazard with no number here. No property data is said once, in the header.
@@ -40,17 +41,20 @@ function isTop(p, k) {
   return !!r && p[k].parcels > 0 && p.lv === 'all' && (r[1] >= 20 ? r[0] <= 10 : r[0] === 1);
 }
 
+// "1st/50" in the table, "1st of 50" on the card; top 10 gets the white box.
+function rankText(p, k, mid = ' of ', end = '') {
+  const r = p.rank?.[k];
+  if (!r || !(p[k].parcels > 0) || p.lv !== 'all') return '–';
+  const txt = `${nth(r[0])}${mid}${r[1]}${end}`;
+  return isTop(p, k) ? `<span class="rank-top">${txt}</span>` : txt;
+}
+
 // Every number for all three hazards at once. Column headings pick the hazard for the map and the right side.
 function compareTable(p, hz) {
   const keys = Object.keys(HAZARDS);
   const v = (k, f) => (gapFor(p, k) ? '–' : f(p[k], k));
   const noVal = (d) => d.value == null;
-  const rank = (d, k) => {
-    const r = p.rank?.[k];
-    if (!r || !(d.parcels > 0) || p.lv !== 'all') return '–';
-    const txt = `${nth(r[0])}<small>/${r[1]}</small>`;
-    return isTop(p, k) ? `<span class="rank-top">${txt}</span>` : txt;
-  };
+  const rank = (d, k) => rankText(p, k, `<small>/`, '</small>');
   const rows = [
     ['parcels', 'Properties', (d) => count(d.parcels)],
     ['share', 'Share of all', (d) => (d.share == null ? '–' : pct(d.share))],
@@ -59,16 +63,14 @@ function compareTable(p, hz) {
     ['residents', 'Est. residents', (d) => count(d.residents)],
     ['rank', 'Rank in Colorado', rank],
   ];
-  const top = keys.find((k) => !gapFor(p, k) && isTop(p, k));
   const notes = [...new Set(keys.map((k) => gapFor(p, k)).filter((g) => g && g !== '–'))].map((g) => `${g}, so those columns are blank.`);
   if (p.partial_fema) notes.push('FEMA’s flood map covers only the area around Silt, so flood and both counts are low.');
   if (p.most_values_missing && !p.no_values) notes.push('Most property values are missing here, so dollar totals are too low.');
   if (p.lv !== 'all' && !p.no_parcels) notes.push(`Wildfire and Both show ${p.lv === 'hi' ? 'High' : 'Medium'} wildfire risk only. Change it under Step 2. Ranks count both levels.`);
   return `<table class="hp-compare"><thead><tr><th></th>${keys.map((k) =>
-    `<th><button class="hp-col ${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}">${SHORT[k]}</button></th>`).join('')}</tr></thead>
+    `<th><span class="hp-head ${HAZARDS[k].css}">${SHORT[k]}</span></th>`).join('')}</tr></thead>
     <tbody>${rows.map(([key, label, f]) => `<tr class="r-${key}"><th>${label}</th>${keys.map((k) =>
       `<td class="${HAZARDS[k].css}${k === hz ? ' on' : ''}" data-h="${k}" data-r="${key}">${v(k, f)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    ${top ? `<p class="c-note"><span class="rank-top key"></span> Boxed rank = ${p.rank[top][1] >= 20 ? 'top 10' : 'highest'} among Colorado ${KINDS[p.level]}.</p>` : ''}
     ${notes.map((n) => `<p class="c-note">${n}</p>`).join('')}`;
 }
 
@@ -90,7 +92,7 @@ function assetSection(p, hz) {
     <i style="--w:${(100 * r.hit) / r.n}%"></i></li>`).join('')}</ul>`;
   const total = rows.reduce((s, r) => s + r.n, 0), atRisk = rows.reduce((s, r) => s + r.hit, 0);
   const noMap = hz !== 'fire' && p.no_fema;
-  return `<section class="c-block c-assets"><h3><span>Public Assets at Risk</span><span class="c-right">${noMap ? 'No flood map' : `<b>${count(atRisk)}</b> of ${count(total)}`}</span></h3>
+  return `<section class="c-block c-assets"><h3><span>Public Assets ${titleWords(hazardWords(hz, p.lv))}</span><span class="c-right">${noMap ? 'No flood map' : `<b>${count(atRisk)}</b> of ${count(total)}`}</span></h3>
     ${noMap ? '<p class="c-note">No flood map here, so flood risk is unknown.</p>' : hit.length ? list(hit.slice(0, TOP_ASSETS)) : `<p class="c-note">None ${hazardWords(hz, p.lv)}.</p>`}
     ${!noMap && hit.length > TOP_ASSETS ? `<details class="c-more" data-k="assets-more"><summary>Show ${hit.length - TOP_ASSETS} more</summary>${list(hit.slice(TOP_ASSETS))}</details>` : ''}</section>`;
 }
@@ -120,10 +122,41 @@ function districtSection(p, places, address) {
   </section>`;
 }
 
+// Big tabs under the name pick the hazard for the map and everything below them (Judy's direction A, 9 Dec).
+function hazardTabs(p, hz) {
+  return `<div class="c-tabs" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) => {
+    const g = gapFor(p, k);
+    return `<button class="hp-col ${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"><span class="t-name">${SHORT[k]}</span><span class="t-num">${g || `${count(p[k].parcels)} properties`}</span></button>`;
+  }).join('')}</div>`;
+}
+
+// The picked hazard's numbers, with the notes that apply to them.
+function hazardCard(p, hz) {
+  const d = p[hz], g = gapFor(p, hz), noVal = d.value == null;
+  const notes = [];
+  if (p.partial_fema && hz !== 'fire') notes.push('FEMA’s flood map covers only the area around Silt, so this count is low.');
+  if (p.most_values_missing && !p.no_values) notes.push('Most property values are missing here, so dollar totals are too low.');
+  if (p.lv !== 'all' && hz !== 'flood' && !p.no_parcels) notes.push(`Showing ${p.lv === 'hi' ? 'High' : 'Medium'} wildfire risk only. Change it under Step 2. Ranks count both levels.`);
+  if (isTop(p, hz)) notes.push(`<span class="rank-top key"></span> Boxed rank = ${p.rank[hz][1] >= 20 ? 'top 10' : 'highest'} among Colorado ${KINDS[p.level]}.`);
+  const big = g ? `<p class="c-gap">${g === '–' ? 'No property data' : g}</p>`
+    : `<p class="c-big">${g ? '–' : count(d.parcels)}</p><p class="c-words">properties ${hazardWords(hz, p.lv)}${d.share == null || g ? '' : `, <b>${pct(d.share)}</b> of all`}</p>`;
+  const rows = g ? '' : `<dl class="c-stats">
+      <dt>Property value</dt><dd>${noVal ? '–' : money(d.value)}</dd>
+      <dt>Est. tax a year</dt><dd>${noVal ? '–' : money(d.tax)}</dd>
+      <dt>Est. residents</dt><dd>${count(d.residents)}</dd>
+      <dt>Rank in Colorado</dt><dd>${rankText(p, hz)}</dd></dl>`;
+  return `<div class="c-card">${big}${rows}${notes.map((n) => `<p class="c-note">${n}</p>`).join('')}</div>`;
+}
+
 export function placePanel(place, places, hz, lv, { id, address, ready }) {
   const p = atLevel(place, lv);
-  return `<div class="c-cols">
-    <div class="c-lcol">${head(p, id, places)}${compareTable(p, hz)}${gapLine(p)}</div>
-    <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}${placeSection(p, places, hz)}${districtSection(p, places, address)}</div>
-  </div>`;
+  const lower = [placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
+  return `${head(p, id, places)}${hazardTabs(p, hz)}
+  <div class="c-cols c-hz ${HAZARDS[hz].css}">
+    <div class="c-lcol">${hazardCard(p, hz)}</div>
+    <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}</div>
+  </div>
+  ${lower.length ? `<div class="c-lower${lower.length > 1 ? ' two' : ''}">${lower.join('')}</div>` : ''}
+  ${gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}
+  <details class="c-compare" data-k="compare"><summary>Compare Flood, Wildfire and Both</summary>${compareTable(p, hz)}</details>`;
 }

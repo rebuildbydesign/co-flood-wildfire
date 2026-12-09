@@ -146,7 +146,8 @@ function setHazard(hazard) {
   // High and Medium sit right under the wildfire button in use
   const levels = $('#level-controls');
   levels.hidden = hazard === 'flood';
-  levels.innerHTML = levelSwitches(null, state.level);
+  const tip = `High: 70th percentile and up in Colorado. Medium: 40th to 70th.${hazard === 'both' ? ' Flood has one level: the 100-year floodplain.' : ''}`;
+  levels.innerHTML = `<p class="lv-label">Wildfire risk level <button class="lv-info" data-tip="${tip}" aria-label="${tip}">i</button></p>${levelSwitches(null, state.level)}`;
   if (!levels.hidden) $(`.hazard[data-hazard="${hazard}"]`).after(levels);
   $('#finding').className = `finding ${HAZARDS[hazard].css}`;
   $('#finding').innerHTML = finding(places.STATE, hazard, state.level);

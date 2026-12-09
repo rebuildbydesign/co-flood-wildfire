@@ -29,7 +29,7 @@ export const COLORS = {
 export const HAZARDS = {
   flood: { label: 'Current Flood Risk', css: 'hz-flood', gap: 'gap', words: 'at high flood risk' },
   fire: { label: 'Current Wildfire Risk', css: 'hz-fire', gap: 'fg', words: 'at elevated wildfire risk' },
-  both: { label: 'Current Flood x Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at flood and wildfire risk' },
+  both: { label: 'Current Flood + Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at flood and wildfire risk' },
 };
 
 // parcels: from here each property is its own shape and can be clicked; before it, tiles are merged and simplified.

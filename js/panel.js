@@ -6,8 +6,8 @@ import { count, escapeHTML as esc, money, pct, titleCase } from './format.js';
 import { atLevel } from './levels.js';
 
 // High and Medium switches. Each shows its own count (n) if given, and stays readable when off.
-export const levelSwitches = (n, lv) => `<div class="lv-switches" role="group" aria-label="Wildfire levels to count">${[['hi', 'High'], ['mo', 'Medium']].map(([k, name]) =>
-  `<button class="lv-switch lv-${k}" data-level="${k}" aria-pressed="${lv === 'all' || lv === k}"><span class="tick" aria-hidden="true"></span>${n ? `<b>${count(n[k])}</b> ` : ''}${name}</button>`).join('')}</div>`;
+export const levelSwitches = (n, lv) => `<div class="lv-switches" role="group" aria-label="Wildfire levels to count">${[['hi', 'High', '70th percentile and up in Colorado'], ['mo', 'Medium', '40th to 70th percentile in Colorado']].map(([k, name, tip]) =>
+  `<button class="lv-switch lv-${k}" data-level="${k}" data-tip="${tip}" aria-pressed="${lv === 'all' || lv === k}"><span class="tick" aria-hidden="true"></span>${n ? `<b>${count(n[k])}</b> ` : ''}${name}</button>`).join('')}</div>`;
 
 function countyNames(counties) {
   if (counties.length === 1) return counties[0];

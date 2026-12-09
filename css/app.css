@@ -176,13 +176,48 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .sw-none { border: 1px solid #7d8286; box-sizing: border-box; }
 #level-controls .lv-switches { margin: 0 0 6px; flex-wrap: nowrap; }
 #level-controls .lv-switch { flex: 1; }
+#level-controls .lv-label { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #ddd; }
+#level-controls .lv-label { display: flex; align-items: center; gap: 6px; }
+.lv-info { width: 22px; height: 22px; padding: 0; border: 1px solid #888; border-radius: 50%; background: none; color: #ddd; font: 700 12px/1 Georgia, serif; cursor: help; }
+/* hover tips in Step 2; the i button also shows its tip on tap (focus) for phones */
+#level-controls [data-tip] { position: relative; }
+#level-controls [data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 6; width: max-content; max-width: 240px; padding: 6px 8px; background: #fff; color: #000; font: 400 13px/1.35 var(--font); text-align: left; white-space: normal; pointer-events: none; opacity: 0; transition: opacity .12s; }
+#level-controls .lv-mo[data-tip]::after { left: auto; right: 0; }
+#level-controls .lv-label { position: relative; }
+#level-controls .lv-info { position: static; } /* its tip spans the label, not the small button */
+#level-controls [data-tip]:hover::after, #level-controls [data-tip]:focus-visible::after, #level-controls .lv-info:focus::after { opacity: 1; }
 .finding .finding-split { margin-top: 0; color: var(--muted); }
 
 /* ---------- views: by place or by legislative district ---------- */
 .seg-label { margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
 .segmented button { padding: 8px 2px; }
 
-/* ---------- place popup (js/popup.js): hazards on the left, assets + places + districts on the right ---------- */
+/* ---------- place popup (js/popup.js): name, hazard tabs, picked hazard + its assets, places + districts, compare folded ---------- */
+#panel-body > .c-head { margin: 14px 14px 10px; }
+.c-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 14px; }
+.c-tabs .hp-col { min-height: 50px; padding: 6px 10px; display: flex; flex-direction: column; justify-content: center; gap: 1px; text-align: left; }
+.c-tabs .t-name { font-size: 13px; }
+.c-tabs .t-num { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.c-hz { margin-top: 10px; border-top: 4px solid var(--c); }
+.c-cols.c-hz, .c-lower.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } /* same split above and below, whatever the hazard */
+.c-assets h3 > span:first-child { white-space: normal; }
+.c-card { display: flex; flex-direction: column; gap: 6px; }
+.c-big { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--c-lite); font-variant-numeric: tabular-nums; }
+.c-words { margin: 0; font-size: 14px; color: #d8d8d8; }
+.c-words b, .c-gap { color: #fff; }
+.c-gap { margin: 0; font-size: 16px; font-weight: 700; }
+.c-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 6px 0 0; font-size: 14px; }
+.c-stats dt { color: var(--muted); }
+.c-stats dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.c-lower { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
+
+.c-lower > .c-block { padding: 12px 14px; min-width: 0; }
+.c-lower.two > .c-block:first-child { border-right: 1px solid var(--line); }
+.c-pad { padding: 0 14px 10px; }
+.c-compare { border-top: 1px solid var(--line); padding: 10px 14px 14px; }
+.c-compare summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+.c-compare[open] summary { margin-bottom: 8px; }
+.hp-head { display: block; padding: 5px 4px; border: 2px solid var(--c); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; text-align: center; }
 .c-cols { display: grid; grid-template-columns: 1.2fr 1fr; }
 .c-lcol { padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); border-right: 2px solid var(--line); }
 .c-rcol { padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 14px; }
@@ -218,7 +253,6 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 /* right side */
 .c-block h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
 .c-block h3 > span { white-space: nowrap; }
-.c-rcol .c-block:first-child h3 { padding-right: 34px; }
 .c-right { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .c-right b { color: #fff; }
 .c-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -246,6 +280,10 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 @media (max-width: 760px) {
   .c-cols { grid-template-columns: 1fr; }
   .c-lcol { border-right: 0; border-bottom: 2px solid var(--line); }
+  .c-cols.c-hz, .c-lower.two { grid-template-columns: 1fr; }
+  .c-lower.two > .c-block:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+  .c-tabs .hp-col { padding: 6px; }
+  .c-tabs .t-num { font-size: 12px; }
 }
 
 /* High only: every wildfire colour uses High's red (lighter red for text on dark). Medium only stays orange. */
