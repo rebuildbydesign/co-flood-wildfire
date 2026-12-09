@@ -69,35 +69,40 @@
       <span class="draft-badge">Draft</span>
     </header>
     <div id="sidebar-body" class="sidebar-body">
-      <p class="intro placeholder">Intro text to come.</p>
+      <div class="intro placeholder">
+        <p>See which Colorado properties and public assets are at risk from flooding and wildfire today. Search an address, or pick a county, municipality or legislative district, to see the numbers.</p>
+        <p class="credit">Rebuild by Design, with APTIM and the Colorado State University Climate Hub. <button type="button" class="link-btn" data-about>About the data</button></p>
+      </div>
 
-      <h2>Step 1: Find a Place</h2>
-      <p class="seg-label">By Place</p>
-      <div class="segmented" role="radiogroup" aria-label="Add up the numbers by place">
-        <button role="radio" data-view="county" aria-checked="true">County</button>
-        <button role="radio" data-view="town" aria-checked="false">Municipality</button>
-      </div>
-      <p class="seg-label">By Legislative District</p>
-      <div class="segmented" role="radiogroup" aria-label="Add up the numbers by district">
-        <button role="radio" data-view="house" aria-checked="false">State House</button>
-        <button role="radio" data-view="senate" aria-checked="false">State Senate</button>
-        <button role="radio" data-view="congress" aria-checked="false">Congress</button>
-      </div>
-      <label class="sr-only" for="place-select">Pick a place</label>
-      <select id="place-select"></select>
+      <p class="seg-label">Search an address or place</p>
       <div id="geocoder" class="geocoder"></div>
+
+      <h2>Step 1: See Totals By</h2>
+      <div class="step1-row">
+        <label class="sr-only" for="view-select">See totals by</label>
+        <select id="view-select">
+          <option value="county">County</option>
+          <option value="town">Municipality</option>
+          <option value="house">State House</option>
+          <option value="senate">State Senate</option>
+          <option value="congress">Congress</option>
+        </select>
+        <label class="sr-only" for="place-select">Pick a place</label>
+        <select id="place-select"></select>
+      </div>
 
       <h2>Step 2: Pick a Hazard</h2>
       <div class="hazards">
-        <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span>Current Flood Risk</button>
-        <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span>Current Wildfire Risk</button>
-        <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span>Current Flood + Wildfire Risk</button>
+        <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span><span class="hz-text">Current Flood Risk<small class="hz-count" data-count="flood"></small></span></button>
+        <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span><span class="hz-text">Current Wildfire Risk<small class="hz-count" data-count="fire"></small></span></button>
+        <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span><span class="hz-text">Current Flood + Wildfire Risk<small class="hz-count" data-count="both"></small></span></button>
         <div id="level-controls" hidden></div>
       </div>
 
       <div id="legend-controls" class="legend-controls"></div>
 
       <h2>Step 3: Public Assets</h2>
+      <p id="assets-sum" class="assets-sum"></p>
       <button id="assets-toggle" class="pill" aria-pressed="false">Show Public Assets</button>
       <fieldset id="asset-types" class="asset-types" hidden>
         <legend class="sr-only">Asset types</legend>

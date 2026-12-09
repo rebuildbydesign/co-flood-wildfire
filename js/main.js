@@ -1,7 +1,8 @@
 // Wires the sidebar, map and panel together. All numbers come prebuilt from data/.
 
 import { ASSET_LAYERS, iconSvg, pickAsset, setAssets, typeCount } from './assets.js';
-import { ASSET_TYPES, BASEMAP, CO_BOUNDS, DISTRICT_VIEWS, HAZARDS, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
+import { ASSET_TYPES, BASEMAP, CO_BOUNDS, DISTRICT_VIEWS, HAZARDS, hazardWords, MAPBOX_TOKEN, VIEWS, ZOOM } from './config.js';
+import { atLevel } from './levels.js';
 import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
 import { addLayers, placeLayer, setSelected, showHazard, showLevels, showView } from './layers.js';
@@ -108,7 +109,7 @@ function setView(view, { keepPanel = false } = {}) {
   if (!keepPanel) closePanel();
   state.view = view;
   showView(map, view);
-  $$('.segmented button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === view)));
+  $('#view-select').value = view;
   fillPlaceSelect();
 }
 
@@ -125,6 +126,9 @@ function updateAssets() {
   $('#assets-toggle').setAttribute('aria-pressed', String(state.assetsOn));
   $('#assets-toggle').textContent = state.assetsOn ? 'Hide Public Assets' : 'Show Public Assets';
   $('#asset-types').hidden = !state.assetsOn;
+  const types = Object.keys(ASSET_TYPES), all = { ...s, riskOnly: false }, risk = { ...s, riskOnly: true };
+  const sum = (o) => types.reduce((t, k) => t + typeCount(places.STATE, k, o), 0);
+  $('#assets-sum').innerHTML = `<b>${count(sum(risk))}</b> of ${count(sum(all))} ${hazardWords(s.ready ? state.hazard : 'flood', state.level)}`;
   $$('#asset-type-list input').forEach((i) => {
     i.checked = state.assetTypes.has(i.value);
     $('.check-count', i.parentElement).textContent = count(typeCount(places.STATE, i.value, s)); // what the map is showing
@@ -147,7 +151,10 @@ function setHazard(hazard) {
   const levels = $('#level-controls');
   levels.hidden = hazard === 'flood';
   const tip = `High: 70th percentile and up in Colorado. Medium: 40th to 70th.${hazard === 'both' ? ' Flood has one level: the 100-year floodplain.' : ''}`;
-  levels.innerHTML = `<p class="lv-label">Wildfire risk level <button class="lv-info" data-tip="${tip}" aria-label="${tip}">i</button></p>${levelSwitches(null, state.level)}`;
+  const d = places.STATE[hazard === 'both' ? 'both' : 'fire'];
+  levels.innerHTML = `<p class="lv-label">Wildfire risk level <button class="lv-info" data-tip="${tip}" aria-label="${tip}">i</button></p>${levelSwitches(d.hi ? { hi: d.hi.parcels, mo: d.parcels - d.hi.parcels } : null, state.level)}`;
+  const now = atLevel(places.STATE, state.level); // statewide count on each hazard button, for the levels switched on
+  $$('[data-count]').forEach((s) => { s.textContent = `${count(now[s.dataset.count].parcels)} properties in Colorado`; });
   if (!levels.hidden) $(`.hazard[data-hazard="${hazard}"]`).after(levels);
   $('#finding').className = `finding ${HAZARDS[hazard].css}`;
   $('#finding').innerHTML = finding(places.STATE, hazard, state.level);
@@ -177,7 +184,7 @@ function bindSidebar() {
   $('#level-controls').addEventListener('click', (e) => { const b = e.target.closest('[data-level]'); if (b) toggleLevel(b); });
   $$('.hazard').forEach((b) => b.addEventListener('click', () => setHazard(b.dataset.hazard)));
   $('#risk-only').addEventListener('change', (e) => { state.riskOnly = e.target.checked; updateAssets(); });
-  $$('.segmented button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('#view-select').addEventListener('change', (e) => setView(e.target.value));
   $('#place-select').addEventListener('change', (e) => (e.target.value ? selectPlace(e.target.value) : closePanel()));
   $('#assets-toggle').addEventListener('click', () => { state.assetsOn = !state.assetsOn; updateAssets(); });
   $('#asset-type-list').addEventListener('change', (e) => {
@@ -275,7 +282,7 @@ function bindMap() {
 function bindGeocoder() {
   const geocoder = new MapboxGeocoder({
     accessToken: MAPBOX_TOKEN, mapboxgl, marker: true, countries: 'us',
-    bbox: CO_BOUNDS.flat(), placeholder: 'Search an Address', flyTo: false, // we place the pin clear of the popup ourselves
+    bbox: CO_BOUNDS.flat(), placeholder: 'Address or place name', flyTo: false, // we place the pin clear of the popup ourselves
   });
   $('#geocoder').appendChild(geocoder.onAdd(map));
   geocoder.on('result', ({ result }) => {
@@ -299,7 +306,7 @@ function bindPanel() {
     if (go) selectPlace(go.dataset.goto);
   });
   $('#about-body').innerHTML = about(places);
-  $('#info-btn').addEventListener('click', () => $('#about').showModal());
+  $$('#info-btn, [data-about]').forEach((b) => b.addEventListener('click', () => $('#about').showModal()));
   $('#about [data-close]').addEventListener('click', () => $('#about').close());
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#panel').hidden) closePanel(); });
 }

@@ -1,4 +1,4 @@
-// The place popup: name, hazard tabs, the picked hazard's numbers + public assets, then places and districts; all three hazards side by side folded at the bottom.
+// The place popup: name, hazard tabs, the picked hazard's numbers + public assets, then places and districts. The side-by-side compare lives on the fact sheet.
 // Same for every level (county, municipality, State House, State Senate, Congress). All numbers come prebuilt in places.json.
 
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
@@ -41,37 +41,12 @@ function isTop(p, k) {
   return !!r && p[k].parcels > 0 && p.lv === 'all' && (r[1] >= 20 ? r[0] <= 10 : r[0] === 1);
 }
 
-// "1st/50" in the table, "1st of 50" on the card; top 10 gets the white box.
+// "1st of 50"; top 10 gets the white box.
 function rankText(p, k, mid = ' of ', end = '') {
   const r = p.rank?.[k];
   if (!r || !(p[k].parcels > 0) || p.lv !== 'all') return '–';
   const txt = `${nth(r[0])}${mid}${r[1]}${end}`;
   return isTop(p, k) ? `<span class="rank-top">${txt}</span>` : txt;
-}
-
-// Every number for all three hazards at once. Column headings pick the hazard for the map and the right side.
-function compareTable(p, hz) {
-  const keys = Object.keys(HAZARDS);
-  const v = (k, f) => (gapFor(p, k) ? '–' : f(p[k], k));
-  const noVal = (d) => d.value == null;
-  const rank = (d, k) => rankText(p, k, `<small>/`, '</small>');
-  const rows = [
-    ['parcels', 'Properties', (d) => count(d.parcels)],
-    ['share', 'Share of all', (d) => (d.share == null ? '–' : pct(d.share))],
-    ['value', 'Property value', (d) => (noVal(d) ? '–' : money(d.value))],
-    ['tax', 'Est. tax a year', (d) => (noVal(d) ? '–' : money(d.tax))],
-    ['residents', 'Est. residents', (d) => count(d.residents)],
-    ['rank', 'Rank in Colorado', rank],
-  ];
-  const notes = [...new Set(keys.map((k) => gapFor(p, k)).filter((g) => g && g !== '–'))].map((g) => `${g}, so those columns are blank.`);
-  if (p.partial_fema) notes.push('FEMA’s flood map covers only the area around Silt, so flood and both counts are low.');
-  if (p.most_values_missing && !p.no_values) notes.push('Most property values are missing here, so dollar totals are too low.');
-  if (p.lv !== 'all' && !p.no_parcels) notes.push(`Wildfire and Both show ${p.lv === 'hi' ? 'High' : 'Medium'} wildfire risk only. Change it under Step 2. Ranks count both levels.`);
-  return `<table class="hp-compare"><thead><tr><th></th>${keys.map((k) =>
-    `<th><span class="hp-head ${HAZARDS[k].css}">${SHORT[k]}</span></th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([key, label, f]) => `<tr class="r-${key}"><th>${label}</th>${keys.map((k) =>
-      `<td class="${HAZARDS[k].css}${k === hz ? ' on' : ''}" data-h="${k}" data-r="${key}">${v(k, f)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    ${notes.map((n) => `<p class="c-note">${n}</p>`).join('')}`;
 }
 
 // Districts whose totals leave out a county with a data gap.
@@ -157,6 +132,5 @@ export function placePanel(place, places, hz, lv, { id, address, ready }) {
     <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}</div>
   </div>
   ${lower.length ? `<div class="c-lower${lower.length > 1 ? ' two' : ''}">${lower.join('')}</div>` : ''}
-  ${gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}
-  <details class="c-compare" data-k="compare"><summary>Compare Flood, Wildfire and Both</summary>${compareTable(p, hz)}</details>`;
+  ${gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}`;
 }
