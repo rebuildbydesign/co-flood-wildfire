@@ -96,11 +96,13 @@
         <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span><span class="hz-text">Current Flood Risk<small class="hz-count" data-count="flood"></small></span></button>
         <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span><span class="hz-text">Current Wildfire Risk<small class="hz-count" data-count="fire"></small></span></button>
         <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span><span class="hz-text">Current Flood + Wildfire Risk<small class="hz-count" data-count="both"></small></span></button>
+        <button class="hazard" data-hazard="heat" aria-pressed="false" style="--c: var(--heat)"><span class="swatch"></span><span class="hz-text">Hot Days (90°F+)<small class="hz-count" data-heatcount></small></span></button>
         <div id="level-controls" hidden></div>
       </div>
 
       <div id="legend-controls" class="legend-controls"></div>
 
+      <div id="assets-step">
       <h2>Step 3: Public Assets</h2>
       <p id="assets-sum" class="assets-sum"></p>
       <button id="assets-toggle" class="pill" aria-pressed="false">Show Public Assets</button>
@@ -113,6 +115,7 @@
         </div>
         <div id="asset-type-list"></div>
       </fieldset>
+      </div>
     </div>
   </aside>
 

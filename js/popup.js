@@ -4,6 +4,7 @@
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
 import { atLevel } from './levels.js';
+import { heatCard, heatPlaces, heatTab } from './heat.js';
 
 const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
 const KINDS = { county: 'counties', town: 'municipalities', house: 'State House districts', senate: 'State Senate districts', congress: 'Congressional districts' };
@@ -98,11 +99,11 @@ function districtSection(p, places, address) {
 }
 
 // Big tabs under the name pick the hazard for the map and everything below them (Judy's direction A, 9 Dec).
-function hazardTabs(p, hz) {
-  return `<div class="c-tabs" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) => {
+function hazardTabs(p, hz, h, heatOn) {
+  return `<div class="c-tabs four" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) => {
     const g = gapFor(p, k);
-    return `<button class="hp-col ${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${k === hz}"><span class="t-name">${SHORT[k]}</span><span class="t-num">${g || `${count(p[k].parcels)} properties`}</span></button>`;
-  }).join('')}</div>`;
+    return `<button class="hp-col ${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${!heatOn && k === hz}"><span class="t-name">${SHORT[k]}</span><span class="t-num">${g || `${count(p[k].parcels)} properties`}</span></button>`;
+  }).join('')}${h ? heatTab(h, heatOn) : ''}</div>`;
 }
 
 // The picked hazard's numbers, with the notes that apply to them.
@@ -123,14 +124,15 @@ function hazardCard(p, hz) {
   return `<div class="c-card">${big}${rows}${notes.map((n) => `<p class="c-note">${n}</p>`).join('')}</div>`;
 }
 
-export function placePanel(place, places, hz, lv, { id, address, ready }) {
-  const p = atLevel(place, lv);
-  const lower = [placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
-  return `${head(p, id, places)}${hazardTabs(p, hz)}
-  <div class="c-cols c-hz ${HAZARDS[hz].css}">
+export function placePanel(place, places, hz, lv, { id, address, ready, heat, heatOn }) {
+  const p = atLevel(place, lv), h = heat?.[id];
+  const lower = [heatOn ? heatPlaces(p, places, heat) : placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
+  const body = heatOn ? heatCard(p, h, heat) : `<div class="c-cols c-hz ${HAZARDS[hz].css}">
     <div class="c-lcol">${hazardCard(p, hz)}</div>
     <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}</div>
-  </div>
+  </div>`;
+  return `${head(p, id, places)}${hazardTabs(p, hz, h, heatOn)}
+  ${body}
   ${lower.length ? `<div class="c-lower${lower.length > 1 ? ' two' : ''}">${lower.join('')}</div>` : ''}
-  ${gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}`;
+  ${!heatOn && gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}`;
 }

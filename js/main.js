@@ -7,6 +7,7 @@ import { count } from './format.js';
 import { bbox, containsPoint } from './geo.js';
 import { addLayers, placeLayer, setSelected, showHazard, showLevels, showView } from './layers.js';
 import { placePanel } from './popup.js';
+import { addHeatLayer, heatFinding, heatLegend } from './heat.js';
 import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -15,6 +16,7 @@ const ALL_ASSET_TYPES = Object.keys(ASSET_TYPES);
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
 const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
+let heat;
 let map, places, shapes, labels, popup, picked = null, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
@@ -39,7 +41,7 @@ function mapPadding() {
 
 function openPanel(id) {
   const open = $$('#panel details[data-k][open]').map((d) => d.dataset.k); // folded sections stay as they were
-  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level, { id, address: state.address, ready: places.STATE.asset_fire });
+  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level, { id, address: state.address, ready: places.STATE.asset_fire, heat, heatOn: state.heat });
   open.forEach((k) => { const d = $(`#panel details[data-k="${k}"]`); if (d) d.open = true; });
   $('#panel').hidden = false;
   $('#finding').hidden = true;
@@ -137,12 +139,36 @@ function updateAssets() {
 }
 
 function updateLegend() {
+  if (state.heat) return;
   const html = legend(state.hazard, state.assetsOn, state.riskOnly, places.STATE.asset_fire, state.level, map.getZoom() < ZOOM.assetDots);
   $('#legend').innerHTML = html;
   $('#legend-controls').innerHTML = html; // phones: the legend sits in Map Controls
 }
 
+// Hot days take over the map; the risk layers, gap patterns and assets step aside.
+function setHeat() {
+  state.heat = true;
+  for (const v of Object.keys(VIEWS)) {
+    map.setFilter(placeLayer(v, 'fill'), null);
+    for (const part of ['noparcels', 'notrun', 'nofema']) map.setFilter(placeLayer(v, part), ['==', 'x', 'y']);
+  }
+  for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line', 'fire-far', 'fire', 'fire-line', 'both-far', 'both-far-line', 'both']) map.setLayoutProperty(id, 'visibility', 'none');
+  map.setLayoutProperty('heat', 'visibility', 'visible');
+  state.assetsOn = false; updateAssets();
+  $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === 'heat')));
+  $('#level-controls').hidden = true;
+  $('#assets-step').hidden = true;  // asset counts are flood/wildfire only
+  $('#finding').className = 'finding hz-heat';
+  $('#finding').innerHTML = heatFinding(heat);
+  if (state.selected) { const top = $('#panel').scrollTop; openPanel(state.selected); $('#panel').scrollTop = top; }
+  $('#legend').innerHTML = $('#legend-controls').innerHTML = heatLegend(heat);
+}
+
 function setHazard(hazard) {
+  if (hazard === 'heat') return setHeat();
+  state.heat = false;
+  $('#assets-step').hidden = false;
+  map.getLayer('heat') && map.setLayoutProperty('heat', 'visibility', 'none');
   state.hazard = hazard;
   showHazard(map, hazard);
   updateAssets();
@@ -297,11 +323,14 @@ function bindGeocoder() {
 
 function bindPanel() {
   $('#panel-close').addEventListener('click', closePanel);
+  // Hot days bars: bring the hovered year to the front so its label sits over the neighbouring bars.
+  $('#panel').addEventListener('mouseover', (e) => { const g = e.target.closest?.('.heat-bars .yr'); if (g && g.nextElementSibling) g.parentNode.appendChild(g); });
   $('#panel').addEventListener('click', (e) => {
     const level = e.target.closest('[data-level]');
     if (level) return toggleLevel(level);
     const pick = e.target.closest('[data-pick]');
     if (pick) return setHazard(pick.dataset.pick);
+    if (e.target.closest('[data-heat]')) return setHazard('heat');
     const go = e.target.closest('[data-goto]');
     if (go) selectPlace(go.dataset.goto);
   });
@@ -328,6 +357,9 @@ async function init() {
   [{ places, shapes, labels }] = await Promise.all([loadData(), styleReady]);
 
   await addLayers(map, shapes, labels);
+  heat = await fetch('data/heat.json').then((r) => r.json());
+  await addHeatLayer(map, heat);
+  $$('[data-heatcount]').forEach((s) => { s.textContent = `${Math.round(heat.STATE.d)} days a year where people live`; });
   fillPlaceSelect();
   fillAssetTypes();
   bindSidebar();

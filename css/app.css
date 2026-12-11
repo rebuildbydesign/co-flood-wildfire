@@ -288,3 +288,17 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 body[data-lv="hi"] { --fire: var(--fire-hi); --fire-lite: #ff8a80; }
 
 @media (max-width: 760px) { .sidebar.open { z-index: 5; } } /* phones: open Map Controls sits above the popup, so the Step 2 switches stay reachable */
+
+/* Hot days: red (Judy, 11 Dec) */
+:root { --heat: #ef3b2c; --heat-lite: #fc8d59; }
+.hz-heat { --c: var(--heat); --c-lite: var(--heat-lite); }
+.c-tabs.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.heat-bars { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
+.heat-bars .bar { fill: var(--heat-lite); }
+.heat-bars .hit { fill: transparent; }
+.heat-bars .tip { display: none; fill: #fff; font-weight: 700; paint-order: stroke; stroke: #1e1e1e; stroke-width: 3px; }
+.heat-bars .yr:hover .bar { fill: var(--heat); }
+.heat-bars .yr:hover .tip { display: block; }
+.heat-bars .avg { stroke: #fff; stroke-dasharray: 4 3; stroke-width: 1.2; }
+.heat-bars text { fill: #bbb; font-size: 11px; }
+.heat-bars .avg-t { fill: #fff; }

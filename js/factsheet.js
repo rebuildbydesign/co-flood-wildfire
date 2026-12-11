@@ -107,6 +107,21 @@ function hazardBlock(p, state, key) {
     </dl></section>`;
 }
 
+// Hot days: one slim row under the three hazard boxes, so the page still prints on one sheet.
+function heatStrip(p, h, state) {
+  if (!h) return '';
+  const r = Math.round, years = 20, mx = Math.max(...h.y, 1);
+  const bars = h.y.map((v, i) => `<rect x="${i * 5}" y="${22 - (v / mx) * 22}" width="4" height="${(v / mx) * 22}"/>`).join('');
+  const change = r(h.l) - r(h.e);
+  return `<section class="heat-strip">
+    <h3>Hot Days <span>90°F or more</span></h3>
+    <p class="hs-big"><b>${r(h.d)}</b> days a year</p>
+    <p class="hs-dec">2005 to 2014: <b>${r(h.e)}</b><br>2015 to 2024: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</p>
+    <p class="hs-vs">Colorado: ${r(state.d)}${h.rank ? ` · <b>${nth(h.rank[0])}</b> of ${h.rank[1]} ${KINDS[p.level]}` : ''}${h.src === 'area' ? `<br>Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}` : ''}</p>
+    <svg class="hs-bars" viewBox="0 0 ${years * 5} 22" role="img" aria-label="Hot days each year, 2005 to 2024">${bars}</svg>
+  </section>`;
+}
+
 function assetTable(p) {
   const rows = Object.entries(p.assets).map(([t, [n, flood, noMap, fire = 0, both = 0]]) => ({ name: ASSET_TYPES[t], n, flood, noMap, fire, both }))
     .filter((r) => r.n);
@@ -176,7 +191,7 @@ function review(p) {
   </div>`;
 }
 
-function sheet(id, p, places, shapes) {
+function sheet(id, p, places, shapes, heat) {
   const district = DISTRICT_VIEWS.includes(p.level);
   const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
   const where = p.level === 'town' ? p.counties.join(', ') : district ? (Object.keys(p.by_county).length === 1 ? places[Object.keys(p.by_county)[0]].name : `${Object.keys(p.by_county).length} counties`) : '';
@@ -196,6 +211,7 @@ function sheet(id, p, places, shapes) {
     ${placeMap(shape, shapes.county)}
   </div>
   <div class="hz-row">${['flood', 'fire', 'both'].map((k) => hazardBlock(p, places.STATE, k)).join('')}</div>
+  ${heatStrip(p, heat[id], heat.STATE)}
   <div class="two-col">
     ${assetTable(p)}
     ${district ? breakdown(p, places) : p.level === 'county' ? breakdown(p, places) : districtsBlock(p, places)}
@@ -205,8 +221,8 @@ function sheet(id, p, places, shapes) {
   ${review(p)}
   <footer class="foot">
     <p><b>How we count.</b> High flood risk: half or more of a property’s land is in the 100-year floodplain. Elevated wildfire risk: half or more is at Colorado’s 40th percentile or higher on the Forest Service’s Risk to Homes map (High = 70th and up).
-    Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
-    <p class="src">Sources: FEMA NFHL; Colorado CWCB; USDA Forest Service Wildfire Risk to Communities (2024); State of Colorado parcels and assessor values; US Census 2020.
+    Hot days: days with a high of 90°F or more, 2005 to 2024, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
+    <p class="src">Sources: FEMA NFHL; Colorado CWCB; USDA Forest Service Wildfire Risk to Communities (2024); State of Colorado parcels and assessor values; US Census 2020; NOAA PRISM via SC-ACIS (hot days).
     Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026 draft.</p>
   </footer>`;
 }
@@ -214,7 +230,7 @@ function sheet(id, p, places, shapes) {
 async function init() {
   await window.gateOpen; // same password page as the map
   const views = ['county', 'town', ...DISTRICT_VIEWS];
-  const [places, ...geo] = await Promise.all([get('data/places.json'), ...views.map((v) => get(VIEWS[v].file))]);
+  const [places, heat, ...geo] = await Promise.all([get('data/places.json'), get('data/heat.json'), ...views.map((v) => get(VIEWS[v].file))]);
   const shapes = Object.fromEntries(views.map((v, i) => [v, geo[i]]));
   const opts = views.map((v) => `<optgroup label="${VIEWS[v].label}">${shapes[v].features.map((f) => f.properties)
     .sort((a, b) => (a.NUM ? a.NUM - b.NUM : a.NAME.localeCompare(b.NAME)))
@@ -228,7 +244,7 @@ async function init() {
     $('#back').href = `index.html#${id}`;
     document.title = `${p.name}: Colorado Wildfire + Flood Fact Sheet (Draft)`;
     delete document.body.dataset.ready;
-    $('#sheet').innerHTML = sheet(id, p, places, shapes);
+    $('#sheet').innerHTML = sheet(id, p, places, shapes, heat);
     const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
     drawMap(shape).then(() => { document.body.dataset.ready = '1'; });
   };
