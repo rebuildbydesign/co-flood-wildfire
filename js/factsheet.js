@@ -116,8 +116,8 @@ function heatStrip(p, h, state) {
   return `<section class="heat-strip">
     <h3>Hot Days <span>90°F or more</span></h3>
     <p class="hs-big"><b>${r(h.d)}</b> days a year</p>
-    <p class="hs-dec">2005 to 2014: <b>${r(h.e)}</b><br>2015 to 2024: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</p>
-    <p class="hs-vs">Colorado: ${r(state.d)}${h.rank ? ` · <b>${nth(h.rank[0])}</b> of ${h.rank[1]} ${KINDS[p.level]}` : ''}${h.src === 'area' ? `<br>Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}` : ''}</p>
+    <p class="hs-dec"><span class="ln">2005 to 2014: <b>${r(h.e)}</b></span><span class="ln">2015 to 2024: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</span></p>
+    <p class="hs-vs"><span class="ln">Colorado: ${r(state.d)}${h.rank ? ` · <b>${nth(h.rank[0])}</b> of ${h.rank[1]} ${KINDS[p.level]}` : ''}</span>${h.src === 'area' ? `<span class="ln">Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}</span>` : ''}</p>
     <svg class="hs-bars" viewBox="0 0 ${years * 5} 22" role="img" aria-label="Hot days each year, 2005 to 2024">${bars}</svg>
   </section>`;
 }
@@ -191,6 +191,17 @@ function review(p) {
   </div>`;
 }
 
+// Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
+// Goal: all text on the page with at least 10px to spare (the bottom padding may shrink).
+function fitPage(el) {
+  el.classList.remove('fit1', 'fit2', 'fit3');
+  const over = () => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
+  for (const k of ['fit1', 'fit2', 'fit3']) {
+    if (!over()) break;
+    el.classList.add(k);
+  }
+}
+
 function sheet(id, p, places, shapes, heat) {
   const district = DISTRICT_VIEWS.includes(p.level);
   const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
@@ -245,6 +256,7 @@ async function init() {
     document.title = `${p.name}: Colorado Wildfire + Flood Fact Sheet (Draft)`;
     delete document.body.dataset.ready;
     $('#sheet').innerHTML = sheet(id, p, places, shapes, heat);
+    fitPage($('#sheet'));
     const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
     drawMap(shape).then(() => { document.body.dataset.ready = '1'; });
   };
