@@ -7,7 +7,7 @@ import { atLevel } from './levels.js';
 import { heatCard, heatPlaces, heatTab } from './heat.js';
 const rep = (s) => (REP_CHECK ? `<span class="tbc">${esc(s)}</span>` : esc(s)); // current members, highlighted until the Jan 2027 check
 
-const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
+const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Flood & Wildfire' };
 const KINDS = { county: 'counties', town: 'municipalities', house: 'State House districts', senate: 'State Senate districts', congress: 'Congressional districts' };
 const GAP_WORDS = { no_parcels: 'no property data', no_fema: 'no flood map', partial_fema: 'partial flood map', no_values: 'no property values', most_values_missing: 'most values missing' };
 const TOP_ASSETS = 5;
@@ -90,12 +90,11 @@ function placeSection(p, places, hz) {
 // Districts covering this place (most properties first), and the districts of a searched address.
 function districtSection(p, places, address) {
   const link = (id, text = places[id].num) => `<button class="rep-link" data-goto="${id}">${text}</button>`;
-  const sep = '<span class="rep-sep">·</span>';
   const addr = address ? DISTRICT_VIEWS.filter((v) => address[v]) : [];
   if (!p.districts && !addr.length) return '';
   return `<section class="c-block c-reps"><h3><span>Who Represents This Place</span></h3>
-    ${addr.length ? `<div class="c-addr"><span class="c-label">This address</span>${addr.map((v) => link(address[v], `${VIEWS[v].label} ${places[address[v]].num}`)).join(sep)}</div>` : ''}
-    ${p.districts ? `<dl class="rep-list">${DISTRICT_VIEWS.map((v) => `<dt>${VIEWS[v].label}</dt><dd>${(p.districts[v] || []).map((id) => link(id)).join(sep)}</dd>`).join('')}</dl>` : ''}
+    ${addr.length ? `<div class="c-addr"><span class="c-label">This address</span>${addr.map((v) => link(address[v], `${VIEWS[v].label} ${places[address[v]].num}`)).join('')}</div>` : ''}
+    ${p.districts ? `<dl class="rep-list">${DISTRICT_VIEWS.map((v) => `<dt>${VIEWS[v].label}</dt><dd>${(p.districts[v] || []).map((id) => link(id)).join('')}</dd>`).join('')}</dl>` : ''}
   </section>`;
 }
 
