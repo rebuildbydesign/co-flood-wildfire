@@ -29,6 +29,8 @@ button { font: inherit; color: inherit; }
 .intro { margin: 8px 0 0; color: #ddd; }
 .intro p { margin: 0; }
 .intro .credit { margin-top: 6px; font-size: 13px; color: var(--muted); }
+/* Regrid credit + About sources link: same look as the other links */
+.intro .credit a, #about a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .link-btn { padding: 0; background: none; border: 0; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:hover, .link-btn:focus-visible { color: #fff; outline: none; }
 .step1-row { display: grid; gap: 6px; } /* stacked: long names like 'Select a State House District' fit */

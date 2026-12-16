@@ -233,7 +233,7 @@ function sheet(id, p, places, shapes, heat) {
   <footer class="foot">
     <p><b>How we count.</b> High flood risk: half or more of a property’s land is in the 100-year floodplain. Elevated wildfire risk: half or more is at Colorado’s 40th percentile or higher on the Forest Service’s Risk to Homes map (High = 70th and up).
     Hot days: days with a high of 90°F or more, 2005 to 2024, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
-    <p class="src">Sources: FEMA NFHL; Colorado CWCB; USDA Forest Service Wildfire Risk to Communities (2024); State of Colorado parcels and assessor values; US Census 2020; NOAA PRISM via SC-ACIS (hot days).
+    <p class="src">Sources: FEMA NFHL; CWCB; USDA Forest Service Wildfire Risk to Communities (2024); Colorado parcels and assessor values; Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>; US Census 2020; NOAA PRISM (hot days).
     Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026 draft.</p>
   </footer>`;
 }
