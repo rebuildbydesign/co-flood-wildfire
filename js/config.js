@@ -27,9 +27,9 @@ export const COLORS = {
 
 // Elevated = Medium or High: Colorado's 40th percentile and up on half or more of the land. High = the 70th and up.
 export const HAZARDS = {
-  flood: { label: 'Current Flood Risk', css: 'hz-flood', gap: 'gap', words: 'at high flood risk' },
-  fire: { label: 'Current Wildfire Risk', css: 'hz-fire', gap: 'fg', words: 'at elevated wildfire risk' },
-  both: { label: 'Current Flood + Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at flood and wildfire risk' },
+  flood: { label: 'Flood Risk', css: 'hz-flood', gap: 'gap', words: 'at high flood risk' },
+  fire: { label: 'Wildfire Risk', css: 'hz-fire', gap: 'fg', words: 'at elevated wildfire risk' },
+  both: { label: 'Flood & Wildfire Risk', css: 'hz-both', gap: 'bg', words: 'at flood and wildfire risk' },
 };
 
 // parcels: from here each property is its own shape and can be clicked; before it, tiles are merged and simplified.

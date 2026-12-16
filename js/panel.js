@@ -42,14 +42,13 @@ export function finding(colorado, hz, lv) {
   const state = atLevel(colorado, lv);
   const h = { ...HAZARDS[hz], words: hazardWords(hz, lv) };
   const a = Object.values(state.assets).reduce((t, [n, flood, , fire = 0, both = 0]) => ({ n: t.n + n, flood: t.flood + flood, fire: t.fire + fire, both: t.both + both }), { n: 0, flood: 0, fire: 0, both: 0 });
-  return `<div class="card-label">Statewide, ${h.label}</div>
+  return `<div class="card-label">Statewide Findings for ${h.label}</div>
     <p><b>${count(state[hz].parcels)}</b> properties ${h.words}</p>
     ${hz === 'fire' && lv === 'all' ? `<p class="finding-split">${count(state.split.hi)} High, ${count(state.split.mo)} Medium</p>` : ''}
     <p><b>${count(Math.round(state[hz].residents / 1000) * 1000)}</b> est. residents living there</p>
     <p><b>${money(state[hz].value)}</b> total value of these properties</p>
     <p><b>${money(state[hz].tax)}</b> est. property tax they pay a year</p>
-    ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}
-    <p class="fine">${state[hz].counties_run} of 64 counties measured so far.</p>`;
+    ${hz === 'flood' || state.asset_fire ? `<p><b>${count(a[hz])}</b> of ${count(a.n)} public assets</p>` : ''}`;
 }
 
 export function legend(hz, assetsOn, riskOnly, ready, lv, counts) {

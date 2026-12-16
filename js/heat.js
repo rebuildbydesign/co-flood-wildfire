@@ -23,7 +23,7 @@ export function heatLegend(heat) {
 
 export function heatFinding(heat) {
   const s = heat.STATE;
-  return `<div class="card-label">Statewide, Hot Days (90°F+)</div>
+  return `<div class="card-label">Statewide Findings for Hot Days</div>
     <p><b>${days(s.d)}</b> days a year over 90°F, where Coloradans live</p>
     <p>Up from <b>${days(s.e)}</b> (2005 to 2014) to <b>${days(s.l)}</b> (2015 to 2024)</p>
     <p><b>${(s.res30 / 1e6).toFixed(1)} million</b> residents live where summers average 30+ hot days</p>
