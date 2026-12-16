@@ -106,12 +106,13 @@ export function about(places) {
       <li>USDA Forest Service, Wildfire Risk to Communities: Risk to Homes (2024)</li>
       <li>State of Colorado public parcels and county assessor values</li>
       <li>Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a> (property lines and values for some counties)</li>
+      <li>Landstats parcel data (county assessor values, 2025 and 2026)</li>
       <li>US Census 2020 blocks, for estimated residents</li>
       <li>State of Colorado county and municipal boundaries</li>
       <li>Colorado State House, State Senate and Congressional district boundaries</li>
       <li>Public assets: federal, state and Trust for Public Land datasets</li>
     </ul>
     <h3>Gaps</h3>
-    <p>Property outlines for Crowley, Jackson, Kiowa and Otero counties are not drawn on the map, but their properties are in every count. 11 counties have no flood map available, and in Garfield County FEMA’s map covers only the area around Silt. Gaps are shown as patterns, never as zero risk.</p>
-    <p>Dollar totals leave out counties with no value data. For flood, that is ${countyNames(places.STATE.flood.no_value)}. For wildfire, it is ${countyNames(places.STATE.fire.no_value)}.${(() => { const most = Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name); return most.length ? ` Most values are also missing in ${countyNames(most)}.` : ''; })()}</p>`;
+    <p>11 counties have no flood map available, and in Garfield County FEMA’s map covers only the area around Silt. Gaps are shown as patterns, never as zero risk.</p>
+    <p>${places.STATE.fire.no_value.length ? `Dollar totals leave out counties with no value data. For flood, that is ${places.STATE.flood.no_value.length ? countyNames(places.STATE.flood.no_value) : 'none'}. For wildfire, it is ${countyNames(places.STATE.fire.no_value)}.` : 'Every county has property values. Value years differ by county, mostly 2023 to 2026.'}${(() => { const most = Object.values(places).filter((p) => p.level === 'county' && p.most_values_missing).map((p) => p.name); return most.length ? ` Most values are also missing in ${countyNames(most)}.` : ''; })()}</p>`;
 }
