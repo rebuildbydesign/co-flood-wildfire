@@ -1,10 +1,11 @@
 // The place popup: name, hazard tabs, the picked hazard's numbers + public assets, then places and districts. The side-by-side compare lives on the fact sheet.
 // Same for every level (county, municipality, State House, State Senate, Congress). All numbers come prebuilt in places.json.
 
-import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
+import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, REP_CHECK, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
 import { atLevel } from './levels.js';
 import { heatCard, heatPlaces, heatTab } from './heat.js';
+const rep = (s) => (REP_CHECK ? `<span class="tbc">${esc(s)}</span>` : esc(s)); // current members, highlighted until the Jan 2027 check
 
 const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Both' };
 const KINDS = { county: 'counties', town: 'municipalities', house: 'State House districts', senate: 'State Senate districts', congress: 'Congressional districts' };
@@ -30,7 +31,7 @@ function head(p, id, places) {
   return `<header class="c-head">${back}
     <span class="kind">${kind}</span>
     <h2>${esc(p.name)}</h2>
-    ${isDistrict(p) ? `<p class="c-seat">${SEAT[p.level]}: ${p.rep ? esc(p.rep) : '<i>name from the Jan 2027 roster</i>'}</p>` : ''}
+    ${isDistrict(p) ? `<p class="c-seat">${SEAT[p.level]}: ${p.rep ? rep(p.rep) : '<i>name from the Jan 2027 roster</i>'}</p>` : ''}
     <p class="c-sub">${p.no_parcels ? 'No property data from the state yet' : `Home to about <b>${about(p.residents)}</b> people on <b>${count(p.parcels)}</b> properties`}</p>
     <a class="c-sheet" href="factsheet.html#${id}" target="_blank" rel="noopener">Fact Sheet ↗</a>
   </header>`;

@@ -12,7 +12,8 @@ export const VIEWS = {
   congress: { label: 'Congress', file: 'data/congress.geojson', labels: 'data/congress_labels.geojson', pick: 'Select a Congressional District' },
 };
 export const DISTRICT_VIEWS = ['house', 'senate', 'congress'];
-// Who holds each seat. Names come from the Jan 2027 rosters, checked before anything is printed.
+// Who holds each seat: current members (Dec 2026, build/inputs/reps_*.csv). REP_CHECK highlights names until the Jan 2027 rosters are checked.
+export const REP_CHECK = true;
 export const SEAT = { house: 'Representative', senate: 'Senator', congress: 'Representative' };
 export const CHAMBER = { house: 'Colorado State House', senate: 'Colorado State Senate', congress: 'US House of Representatives' };
 

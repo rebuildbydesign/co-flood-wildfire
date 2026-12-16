@@ -1,6 +1,6 @@
-# Colorado Wildfire + Flood Map (Draft)
+# Colorado Fire, Flood & Heat Map
 
-Rebuild by Design's interactive map of flood and wildfire risk to properties and public assets in Colorado. Draft: flood covers 51 and wildfire 59 of 64 counties; public assets are flood only for now.
+Rebuild by Design's interactive map of flood risk, wildfire risk and hot days for properties and public assets in Colorado. All 64 counties.
 
 Live: https://rebuildbydesign.github.io/co-flood-wildfire/
 

@@ -1,8 +1,9 @@
 // One fact sheet for any place: county, municipality, State House, State Senate or Congressional district.
 // Same numbers as the map popup (data/places.json). Prints to one Letter page.
 
-import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, MAPBOX_TOKEN, SEAT, VIEWS } from './config.js';
+import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, REP_CHECK, MAPBOX_TOKEN, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
+const rep = (s) => (REP_CHECK ? `<span class="tbc">${esc(s)}</span>` : esc(s)); // current members, highlighted until the Jan 2027 check
 
 const $ = (s) => document.querySelector(s);
 const get = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.json(); });
@@ -151,7 +152,7 @@ function breakdown(p, places) {
 
 function districtsBlock(p, places) {
   if (!p.districts) return '';
-  const say = (ids) => (ids.length === 1 ? `District ${places[ids[0]].num}${places[ids[0]].rep ? `, ${esc(places[ids[0]].rep)}` : ''}`
+  const say = (ids) => (ids.length === 1 ? `District ${places[ids[0]].num}${places[ids[0]].rep ? `, ${rep(places[ids[0]].rep)}` : ''}`
     : `Districts ${ids.map((id) => places[id].num).join(', ')}`);
   return `<section class="block"><h3>Who Represents ${p.level === 'county' ? 'This County' : 'This Place'}${DISTRICT_VIEWS.some((v) => p.districts[v]?.length > 1) ? ' <span class="h3-note">most properties first</span>' : ''}</h3>
     <div class="reps3">${DISTRICT_VIEWS.map((v) => `<div><p class="rep-kind">${VIEWS[v].label}</p><p>${say(p.districts[v] || [])}</p></div>`).join('')}</div>
@@ -167,28 +168,6 @@ function gaps(p) {
     : Object.keys(GAP_WORDS).filter((k) => p[k]).map((k) => GAP_WORDS[k][0].toUpperCase() + GAP_WORDS[k].slice(1));
   if (!items.length) return '';
   return `<section class="gaps"><b>Data gaps.</b> ${items.join('. ')}. Numbers here are too low where data is missing; they are never counted as zero risk.</section>`;
-}
-
-// Shown while partners review (hidden with ?final). Starter ideas only, written to be edited.
-const FINAL = new URLSearchParams(location.search).has('final');
-function review(p) {
-  if (FINAL) return '';
-  return `<div class="review">
-    <section class="idea-box"><p class="idea-tag">Draft for review · starter ideas, not positions</p>
-      <h3>What the State Can Do</h3>
-      <ul>
-        <li>Fund projects that lower flood and wildfire risk before the next disaster, for example through a state resilience fund or bond.</li>
-        <li>Help places with missing flood maps or property data close those gaps, so every community can be counted.</li>
-        <li>Protect the public facilities listed here, like schools, fire stations and water plants, as they are repaired or rebuilt.</li>
-      </ul></section>
-    <section class="idea-box"><p class="idea-tag">Draft for review · tell us what to add</p>
-      <h3>What Else Should This Page Show?</h3>
-      <ul>
-        <li>Federal disaster money already spent here (FEMA)</li>
-        <li>Share of homes in FEMA’s floodplain with flood insurance (FEMA, by county)</li>
-        <li>Past fires and floods that hit this ${KINDS[p.level].replace(/ies$/, 'y').replace(/s$/, '')}</li>
-      </ul></section>
-  </div>`;
 }
 
 // Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
@@ -209,13 +188,13 @@ function sheet(id, p, places, shapes, heat) {
   return `
   <header class="top">
     <img src="img/RBD-logo.png" alt="Rebuild by Design" width="54" height="53">
-    <div><p class="eyebrow">Colorado Wildfire + Flood Risk</p><p class="draft">Fact Sheet · Draft for review, numbers will change</p></div>
+    <div><p class="eyebrow">Colorado Fire, Flood &amp; Heat</p><p class="draft">Fact Sheet · December 2026</p></div>
   </header>
   <div class="title-row">
     <div class="title">
       <p class="kind">${p.level === 'town' && p.name.startsWith('Unincorporated ') ? 'Unincorporated Area' : KIND[p.level]}</p>
       <h1${p.name.length > 22 ? ' class="long"' : ''}>${esc(p.name)}</h1>
-      ${district ? `<p class="seat">${SEAT[p.level]}: ${p.rep ? esc(p.rep) : '<span class="tbc">name from the Jan 2027 roster</span>'}</p>` : ''}
+      ${district ? `<p class="seat">${SEAT[p.level]}: ${p.rep ? rep(p.rep) : '<span class="tbc">name from the Jan 2027 roster</span>'}</p>` : ''}
       ${where ? `<p class="ctx">${where}</p>` : ''}
       ${headline(p)}
     </div>
@@ -229,12 +208,11 @@ function sheet(id, p, places, shapes, heat) {
   </div>
   ${p.level === 'county' ? `<div class="full">${districtsBlock(p, places)}</div>` : ''}
   ${gaps(p)}
-  ${review(p)}
   <footer class="foot">
     <p><b>How we count.</b> High flood risk: half or more of a property’s land is in the 100-year floodplain. Elevated wildfire risk: half or more is at Colorado’s 40th percentile or higher on the Forest Service’s Risk to Homes map (High = 70th and up).
     Hot days: days with a high of 90°F or more, 2005 to 2024, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
     <p class="src">Sources: FEMA NFHL; CWCB; USDA Forest Service Wildfire Risk to Communities (2024); Colorado parcels and assessor values; Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>; US Census 2020; NOAA PRISM (hot days).
-    Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026 draft.</p>
+    Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026.</p>
   </footer>`;
 }
 
@@ -253,7 +231,7 @@ async function init() {
     if (!p || p.level === 'state') { $('#sheet').innerHTML = '<p>Place not found.</p>'; return; }
     $('#jump').value = id;
     $('#back').href = `index.html#${id}`;
-    document.title = `${p.name}: Colorado Wildfire + Flood Fact Sheet (Draft)`;
+    document.title = `${p.name}: Colorado Fire, Flood & Heat Fact Sheet`;
     delete document.body.dataset.ready;
     $('#sheet').innerHTML = sheet(id, p, places, shapes, heat);
     fitPage($('#sheet'));
