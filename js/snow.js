@@ -22,7 +22,7 @@ export function addSnowLayer(map, w, counties) {
 export function snowLegend() {
   const b = SNOW.breaks;
   const labels = [`Under ${b[0]} days`, `${b[0]} to ${b[1]}`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} or more`];
-  return `<div class="legend-title">Snow Season Days Above 32°F</div>
+  return `<div class="legend-title">Days Above 32°F a Snow Season</div>
     <ul class="legend-list">${SNOW.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
       <li><span class="sw sw-none"></span>No land 9,000 ft or higher</li></ul>
     <p class="legend-note">Average a season, November to April, 2015 to 2024, high country land in each county.</p>`;
@@ -30,10 +30,10 @@ export function snowLegend() {
 
 export function snowFinding(w) {
   const s = w.state.above32;
-  return `<div class="card-label">Statewide Findings for Snow</div>
+  return `<div class="card-label">Statewide Findings for Days Above 32°F</div>
     <p><b>${r(s.d_1524)}</b> days above 32°F each snow season in the high country, average Colorado county, 2015 to 2024</p>
     <p>Up from <b>${r(s.d_0514)}</b> (2005 to 2014), and up in <b>${s.up} of ${s.counties}</b> high country counties</p>
-    <p class="fine">NOAA. ${DEF}</p>`;
+    <p class="fine">PRISM daily averages via NOAA, 2005 to 2024 snow seasons.</p>`;
 }
 
 // Ski counties: Leisure and Hospitality jobs (BLS QCEW) and April 1 snowpack (NRCS SNOTEL), folded.

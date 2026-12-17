@@ -3,8 +3,17 @@
 
 import { escapeHTML as esc } from './format.js';
 
-export const CLIMATES = [['heat', 'Days 90°F or Hotter'], ['snow', 'Days Above 32°F'], ['drought', 'Severe Drought']];
-export const CLIMATE_SRC = { heat: 'Days 90°F or Hotter (NOAA)', snow: 'Snow Season Days Above 32°F (NOAA)', drought: 'Weeks in Severe Drought (U.S. Drought Monitor)' };
+export const CLIMATES = [['heat', 'Days 90°F or Hotter'], ['snow', 'Days Above 32°F'], ['drought', 'Weeks in Severe Drought']];
+export const WX_SRC = 'NOAA and U.S. Drought Monitor'; // fixed source line under the Extreme Weather button, like the other hazards
+export const WX_INFO = 'County and place averages, not property counts. Pick one measure to color the map.';
+export const WX_TIP = {
+  heat: 'Days a year with a high of 90°F or hotter, averaged where people live. NOAA PRISM, 2005 to 2024.',
+  snow: 'Days from November to April when the average temperature was above 32°F, on land 9,000 ft and higher. NOAA PRISM, 2015 to 2024.',
+  drought: 'Weeks a year when severe drought or worse covered half the county or more. U.S. Drought Monitor, 2015 to 2024.',
+};
+// Wildfire-level style boxes: a colour tick, the number (sidebar: Colorado; popup: none), the measure. One is on at a time.
+export const weatherSwitches = (cl, nums = {}, tipAttr = 'data-tip') => `<div class="lv-switches wx-switches" role="group" aria-label="Extreme weather measure">${CLIMATES
+  .map(([k, n]) => `<button class="lv-switch wx-${k}" data-climate="${k}" ${tipAttr}="${WX_TIP[k]}" aria-pressed="${cl === k}"><span class="tick" aria-hidden="true"></span>${nums[k] != null ? `<b>${nums[k]}</b> ` : ''}${n}</button>`).join('')}</div>`;
 export const YEARS = Array.from({ length: 20 }, (_, i) => 2005 + i);
 
 export const r = Math.round;
@@ -13,8 +22,7 @@ const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const rankHTML = (rank, of) => (rank <= 10 ? `<span class="rank-top">${nth(rank)} of ${of}</span>` : `${nth(rank)} of ${of}`);
 
 // One-line switch across the top of the card.
-export const switchBar = (climate) => `<div class="cl-bar" role="group" aria-label="Extreme weather">${CLIMATES
-  .map(([k, n]) => `<button class="cl-switch" data-climate="${k}" aria-pressed="${climate === k}">${n}</button>`).join('')}</div>`;
+export const switchBar = (climate) => `<div class="cl-bar">${weatherSwitches(climate, {}, 'title')}</div>`;
 
 // The Extreme Weather tab in the popup's hazard row.
 export function weatherTab(p, id, h, w, climate, on) {

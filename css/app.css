@@ -186,19 +186,19 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .asset-pop span.lv, .asset-tip span.lv { color: #ddd; margin-top: 4px; }
 .lv b { color: #fff; }
 .sw-none { border: 1px solid #7d8286; box-sizing: border-box; }
-#level-controls .lv-switches { margin: 0 0 6px; flex-wrap: nowrap; }
-#level-controls .lv-switch { flex: 1; min-width: 0; padding: 6px 8px 6px 6px; gap: 6px; font-size: 13px; white-space: nowrap; }
-#level-controls .lv-switch b { font-size: 14px; }
-#level-controls .lv-label { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #ddd; }
-#level-controls .lv-label { display: flex; align-items: center; gap: 6px; }
+#level-controls .lv-switches, #climate-controls .lv-switches { margin: 0 0 6px; flex-wrap: nowrap; }
+#level-controls .lv-switch, #climate-controls .lv-switch { flex: 1; min-width: 0; padding: 6px 8px 6px 6px; gap: 6px; font-size: 13px; white-space: nowrap; }
+#level-controls .lv-switch b, #climate-controls .lv-switch b { font-size: 14px; }
+#level-controls .lv-label, #climate-controls .lv-label { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #ddd; }
+#level-controls .lv-label, #climate-controls .lv-label { display: flex; align-items: center; gap: 6px; }
 .lv-info { width: 22px; height: 22px; padding: 0; border: 1px solid #888; border-radius: 50%; background: none; color: #ddd; font: 700 12px/1 Georgia, serif; cursor: help; }
 /* hover tips in Step 2; the i button also shows its tip on tap (focus) for phones */
-#level-controls [data-tip] { position: relative; }
-#level-controls [data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 6; width: max-content; max-width: 240px; padding: 6px 8px; background: #fff; color: #000; font: 400 13px/1.35 var(--font); text-align: left; white-space: normal; pointer-events: none; opacity: 0; transition: opacity .12s; }
-#level-controls .lv-mo[data-tip]::after { left: auto; right: 0; }
-#level-controls .lv-label { position: relative; }
-#level-controls .lv-info { position: static; } /* its tip spans the label, not the small button */
-#level-controls [data-tip]:hover::after, #level-controls [data-tip]:focus-visible::after, #level-controls .lv-info:focus::after { opacity: 1; }
+#level-controls [data-tip], #climate-controls [data-tip] { position: relative; }
+#level-controls [data-tip]::after, #climate-controls [data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 6; width: max-content; max-width: 240px; padding: 6px 8px; background: #fff; color: #000; font: 400 13px/1.35 var(--font); text-align: left; white-space: normal; pointer-events: none; opacity: 0; transition: opacity .12s; }
+#level-controls .lv-mo[data-tip]::after, #climate-controls .lv-mo[data-tip]::after { left: auto; right: 0; }
+#level-controls .lv-label, #climate-controls .lv-label { position: relative; }
+#level-controls .lv-info, #climate-controls .lv-info { position: static; } /* its tip spans the label, not the small button */
+#level-controls [data-tip]:hover::after, #level-controls [data-tip]:focus-visible::after, #level-controls .lv-info:focus::after, #climate-controls [data-tip]:hover::after, #climate-controls [data-tip]:focus-visible::after, #climate-controls .lv-info:focus::after { opacity: 1; }
 .finding .finding-split { margin-top: 0; color: var(--muted); }
 
 /* ---------- views: by place or by legislative district ---------- */
@@ -331,3 +331,10 @@ body[data-lv="hi"] { --fire: var(--fire-hi); --fire-lite: #ff8a80; }
 .c-pointer { margin: 0; }
 .c-link { padding: 0; background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .legend-list .sw-none { background: none; border: 1px solid #777; }
+
+/* Extreme Weather measure boxes (17 Dec): wildfire-level style, stacked, one on at a time */
+#climate-controls .lv-switches { flex-direction: column; flex-wrap: nowrap; }
+#climate-controls .lv-switch { flex: none; }
+.wx-heat { --lc: var(--heat); } .wx-snow { --lc: var(--snow); } .wx-drought { --lc: var(--drought); }
+.cl-bar .lv-switches { margin: 0; }
+.cl-bar .lv-switch { font-size: 13px; padding: 5px 10px 5px 6px; }

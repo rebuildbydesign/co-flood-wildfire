@@ -30,7 +30,7 @@ export function droughtFinding(w) {
   return `<div class="card-label">Statewide Findings for Severe Drought</div>
     <p><b>${r(s.drought_wk_1524)}</b> weeks a year in severe drought, average Colorado county, 2015 to 2024</p>
     <p>Up from <b>${r(s.drought_wk_0514)}</b> (2005 to 2014)</p>
-    <p class="fine">U.S. Drought Monitor. ${DEF}</p>`;
+    <p class="fine">U.S. Drought Monitor, 2005 to 2024.</p>`;
 }
 
 // $84M, $972K, $1.2B
