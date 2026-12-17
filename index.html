@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Colorado Fire, Flood &amp; Heat Map</title>
+  <title>Colorado Hazard Map</title>
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
   <link href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.css" rel="stylesheet">
@@ -65,7 +65,7 @@
   <aside id="sidebar" class="sidebar">
     <button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body">Map Controls</button>
     <header class="sidebar-head">
-      <h1>Colorado Fire, Flood &amp; Heat Map</h1>
+      <h1>Colorado Hazard Map</h1>
     </header>
     <div id="sidebar-body" class="sidebar-body">
       <div class="intro">
@@ -95,7 +95,8 @@
         <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span><span class="hz-text">Flood Risk<small class="hz-count">FEMA 100-Year Floodplain</small></span></button>
         <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span><span class="hz-text">Wildfire Risk<small class="hz-count">USDA Forest Service Risk to Homes</small></span></button>
         <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span><span class="hz-text">Flood &amp; Wildfire Risk<small class="hz-count">Floodplain + Wildfire Risk to Homes</small></span></button>
-        <button class="hazard" data-hazard="heat" aria-pressed="false" style="--c: var(--heat)"><span class="swatch"></span><span class="hz-text">Hot Days<small class="hz-count">Days 90°F or Hotter (NOAA)</small></span></button>
+        <button class="hazard" data-hazard="heat" aria-pressed="false" style="--c: var(--heat)"><span class="swatch"></span><span class="hz-text">Extreme Weather<small class="hz-count" id="climate-src">Days 90°F or Hotter (NOAA)</small></span></button>
+        <div id="climate-controls" class="cl-switches" role="group" aria-label="Extreme weather" hidden><button class="cl-switch" data-climate="heat" aria-pressed="true">Days 90°F or Hotter</button><button class="cl-switch" data-climate="snow" aria-pressed="false">Days Above 32°F</button><button class="cl-switch" data-climate="drought" aria-pressed="false">Severe Drought</button></div>
         <div id="level-controls" hidden></div>
       </div>
 

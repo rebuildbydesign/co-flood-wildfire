@@ -1,6 +1,7 @@
 // Hot days (90F+) layer, popup tab and statewide card. Data: data/heat.json (build/build_heat.py).
 
 import { count, escapeHTML as esc } from './format.js';
+import { switchBar } from './weather.js';
 
 const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
 const days = (d) => Math.round(d);
@@ -15,7 +16,7 @@ export async function addHeatLayer(map, heat) {
 export function heatLegend(heat) {
   const m = heat.META, ramp = m.ramp, b = m.breaks;
   const labels = [`${b[0]} to ${b[1]} days`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} to ${b[4]}`, `${b[4]} or more`];
-  return `<div class="legend-title">Hot Days a Year (90°F+)</div>
+  return `<div class="legend-title">Days 90°F or Hotter a Year</div>
     <ul class="legend-list">${ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
       <li><span class="sw" style="background:none;border:1px solid #6d7275"></span>Under 1 day</li></ul>
     <p class="legend-note">Average a year, 2005 to 2024.</p>`;
@@ -23,7 +24,7 @@ export function heatLegend(heat) {
 
 export function heatFinding(heat) {
   const s = heat.STATE;
-  return `<div class="card-label">Statewide Findings for Hot Days</div>
+  return `<div class="card-label">Statewide Findings for Days 90°F or Hotter</div>
     <p><b>${days(s.d)}</b> days a year over 90°F, where Coloradans live</p>
     <p>Up from <b>${days(s.e)}</b> (2005 to 2014) to <b>${days(s.l)}</b> (2015 to 2024)</p>
     <p><b>${(s.res30 / 1e6).toFixed(1)} million</b> residents live where summers average 30+ hot days</p>
@@ -47,15 +48,11 @@ function yearBars(h, years) {
     <text x="4" y="${H - 4}">${years[0]}</text><text x="${W - 4}" y="${H - 4}" text-anchor="end">${years.at(-1)}</text></svg>`;
 }
 
-export function heatTab(h, on) {
-  return `<button class="hp-col hz-heat" data-heat="1" aria-pressed="${on}"><span class="t-name">Hot Days</span><span class="t-num">${days(h.d)} a year</span></button>`;
-}
-
-export function heatCard(p, h, heat) {
+export function heatCard(p, h, heat, climate = 'heat') {
   const top = h.rank && (h.rank[1] >= 20 ? h.rank[0] <= 10 : h.rank[0] === 1);
   const rank = h.rank ? `${nth(h.rank[0])} of ${h.rank[1]}` : '';  // statewide has no rank
   const change = days(h.l) - days(h.e);
-  return `<div class="c-cols c-hz hz-heat">
+  return `<div class="c-cols c-hz hz-heat">${switchBar(climate)}
     <div class="c-lcol"><div class="c-card">
       <p class="c-big">${days(h.d)}</p><p class="c-words">days a year with a high of <b>90°F or more</b>, 2005 to 2024 average</p>
       <dl class="c-stats">
@@ -65,7 +62,7 @@ export function heatCard(p, h, heat) {
         ${rank ? `<dt>Rank in Colorado</dt><dd>${top ? `<span class="rank-top">${rank}</span>` : rank}</dd>` : ''}</dl>
       ${h.src === 'area' ? `<p class="c-note">${p.no_parcels ? 'No property data here' : 'No residents here'}, so this is the average over the land, not where people live.</p>` : '<p class="c-note">Averaged where people live.</p>'}
     </div></div>
-    <div class="c-rcol"><section class="c-block"><h3><span>Hot Days by Year</span><span class="c-right">${heat.META.years[0]} to ${heat.META.years.at(-1)}</span></h3>
+    <div class="c-rcol"><section class="c-block"><h3><span>Days 90°F or Hotter by Year</span><span class="c-right">${heat.META.years[0]} to ${heat.META.years.at(-1)}</span></h3>
       ${yearBars(h, heat.META.years)}
       <p class="c-note">Each bar is one summer. Dashed line = the 20-year average. Summers swing from year to year, so compare decades, not single years.</p></section></div>
   </div>`;

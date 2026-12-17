@@ -188,7 +188,7 @@ function sheet(id, p, places, shapes, heat) {
   return `
   <header class="top">
     <img src="img/RBD-logo.png" alt="Rebuild by Design" width="54" height="53">
-    <div><p class="eyebrow">Colorado Fire, Flood &amp; Heat</p><p class="draft">Fact Sheet · December 2026</p></div>
+    <div><p class="eyebrow">Colorado Hazard Map</p><p class="draft">Fact Sheet · December 2026</p></div>
   </header>
   <div class="title-row">
     <div class="title">
@@ -231,7 +231,7 @@ async function init() {
     if (!p || p.level === 'state') { $('#sheet').innerHTML = '<p>Place not found.</p>'; return; }
     $('#jump').value = id;
     $('#back').href = `index.html#${id}`;
-    document.title = `${p.name}: Colorado Fire, Flood & Heat Fact Sheet`;
+    document.title = `${p.name}: Colorado Hazard Map Fact Sheet`;
     delete document.body.dataset.ready;
     $('#sheet').innerHTML = sheet(id, p, places, shapes, heat);
     fitPage($('#sheet'));

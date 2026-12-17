@@ -304,3 +304,30 @@ body[data-lv="hi"] { --fire: var(--fire-hi); --fire-lite: #ff8a80; }
 .heat-bars .avg-t { fill: #fff; }
 
 .tbc { background: #fff4c2; color: #1a1a1a; padding: 0 3px; } /* names to check against the Jan 2027 rosters */
+
+/* Extreme Weather (17 Dec 2026): switch, Days Above 32°F, Severe Drought. Snow blues are a placeholder. */
+:root { --drought: #8c510a; --drought-lite: #bf812d; --snow: #3182bd; --snow-lite: #6baed6; }
+.hz-drought { --c: var(--drought); --c-lite: var(--drought-lite); }
+.hz-snow { --c: var(--snow); --c-lite: var(--snow-lite); }
+.hz-drought .heat-bars .bar { fill: var(--drought-lite); }
+.hz-drought .heat-bars .yr:hover .bar { fill: var(--drought); }
+.hz-snow .heat-bars .bar { fill: var(--snow-lite); }
+.hz-snow .heat-bars .yr:hover .bar { fill: var(--snow); }
+.cl-switches { display: flex; flex-wrap: wrap; gap: 6px; }
+#climate-controls { margin: 0 0 4px; }
+#climate-controls[hidden] { display: none; }
+.cl-switch { flex: 1 1 auto; min-width: 0; padding: 5px 12px; background: none; border: 1px solid #555; color: var(--muted); font: 700 14px/1.2 var(--font); white-space: nowrap; cursor: pointer; }
+.cl-switch[aria-pressed=true] { background: #2a2a2a; border-color: #fff; color: #fff; }
+.cl-switch:hover, .cl-switch:focus-visible { border-color: #fff; outline: none; }
+.cl-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.cl-bar .cl-switch { flex: 0 1 auto; }
+.c-fold { margin-top: 4px; }
+.c-t { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.c-t th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 4px 10px; }
+.c-t td { padding: 3px 0 3px 10px; border-top: 1px solid var(--line); text-align: right; font-weight: 700; white-space: nowrap; }
+.c-t td:first-child { padding-left: 0; text-align: left; font-weight: 400; color: var(--muted); white-space: normal; }
+.c-one { padding: 0 14px 12px; }
+.c-one .cl-bar { margin: 0 -14px 12px; }
+.c-pointer { margin: 0; }
+.c-link { padding: 0; background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.legend-list .sw-none { background: none; border: 1px solid #777; }

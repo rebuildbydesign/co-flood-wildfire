@@ -4,7 +4,10 @@
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, REP_CHECK, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
 import { atLevel } from './levels.js';
-import { heatCard, heatPlaces, heatTab } from './heat.js';
+import { heatCard, heatPlaces } from './heat.js';
+import { weatherTab } from './weather.js';
+import { droughtBody, droughtPlaces } from './drought.js';
+import { snowBody, snowPlaces } from './snow.js';
 const rep = (s) => (REP_CHECK ? `<span class="tbc">${esc(s)}</span>` : esc(s)); // current members, highlighted until the Jan 2027 check
 
 const SHORT = { flood: 'Flood', fire: 'Wildfire', both: 'Flood & Wildfire' };
@@ -99,11 +102,11 @@ function districtSection(p, places, address) {
 }
 
 // Big tabs under the name pick the hazard for the map and everything below them (Judy's direction A, 9 Dec).
-function hazardTabs(p, hz, h, heatOn) {
+function hazardTabs(p, hz, heatOn, tab) {
   return `<div class="c-tabs four" role="group" aria-label="Pick a hazard">${Object.keys(HAZARDS).map((k) => {
     const g = gapFor(p, k);
     return `<button class="hp-col ${HAZARDS[k].css}" data-pick="${k}" aria-pressed="${!heatOn && k === hz}"><span class="t-name">${SHORT[k]}</span><span class="t-num">${g || `${count(p[k].parcels)} properties`}</span></button>`;
-  }).join('')}${h ? heatTab(h, heatOn) : ''}</div>`;
+  }).join('')}${tab}</div>`;
 }
 
 // The picked hazard's numbers, with the notes that apply to them.
@@ -124,14 +127,15 @@ function hazardCard(p, hz) {
   return `<div class="c-card">${big}${rows}${notes.map((n) => `<p class="c-note">${n}</p>`).join('')}</div>`;
 }
 
-export function placePanel(place, places, hz, lv, { id, address, ready, heat, heatOn }) {
+export function placePanel(place, places, hz, lv, { id, address, ready, heat, heatOn, weather, climate = 'heat' }) {
   const p = atLevel(place, lv), h = heat?.[id];
-  const lower = [heatOn ? heatPlaces(p, places, heat) : placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
-  const body = heatOn ? heatCard(p, h, heat) : `<div class="c-cols c-hz ${HAZARDS[hz].css}">
+  const cl = heatOn ? (weather ? climate : 'heat') : null; // Extreme Weather: heat | snow | drought
+  const lower = [cl === 'snow' ? snowPlaces(p, places, weather) : cl === 'drought' ? droughtPlaces(p, places, weather) : heatOn ? heatPlaces(p, places, heat) : placeSection(p, places, hz), districtSection(p, places, address)].filter(Boolean);
+  const body = cl === 'snow' ? snowBody(p, id, places, weather, cl) : cl === 'drought' ? droughtBody(p, id, places, weather, cl) : heatOn ? heatCard(p, h, heat, cl) : `<div class="c-cols c-hz ${HAZARDS[hz].css}">
     <div class="c-lcol">${hazardCard(p, hz)}</div>
     <div class="c-rcol">${assetSection(p, ready ? hz : 'flood')}</div>
   </div>`;
-  return `${head(p, id, places)}${hazardTabs(p, hz, h, heatOn)}
+  return `${head(p, id, places)}${hazardTabs(p, hz, heatOn, weatherTab(p, id, h, weather, cl || 'heat', heatOn))}
   ${body}
   ${lower.length ? `<div class="c-lower${lower.length > 1 ? ' two' : ''}">${lower.join('')}</div>` : ''}
   ${!heatOn && gapLine(p) ? `<div class="c-pad">${gapLine(p)}</div>` : ''}`;

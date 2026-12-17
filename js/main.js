@@ -8,6 +8,9 @@ import { bbox, containsPoint } from './geo.js';
 import { addLayers, placeLayer, setSelected, showHazard, showLevels, showView } from './layers.js';
 import { placePanel } from './popup.js';
 import { addHeatLayer, heatFinding, heatLegend } from './heat.js';
+import { CLIMATE_SRC } from './weather.js';
+import { addDroughtLayer, droughtFinding, droughtLegend } from './drought.js';
+import { addSnowLayer, snowFinding, snowLegend } from './snow.js';
 import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -16,7 +19,8 @@ const ALL_ASSET_TYPES = Object.keys(ASSET_TYPES);
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
 const state = { hazard: 'flood', level: 'all', riskOnly: true, view: 'county', selected: null, assetsOn: false, assetTypes: new Set(ALL_ASSET_TYPES) };
-let heat;
+let heat, weather; // weather.json: Days Above 32°F, Severe Drought (no file = Days 90°F or Hotter only)
+state.climate = ['snow', 'drought'].includes(new URLSearchParams(location.search).get('climate')) ? new URLSearchParams(location.search).get('climate') : 'heat';
 let map, places, shapes, labels, popup, picked = null, hoverTip, placeTip, hovered = null;
 
 async function loadData() {
@@ -41,7 +45,7 @@ function mapPadding() {
 
 function openPanel(id) {
   const open = $$('#panel details[data-k][open]').map((d) => d.dataset.k); // folded sections stay as they were
-  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level, { id, address: state.address, ready: places.STATE.asset_fire, heat, heatOn: state.heat });
+  $('#panel-body').innerHTML = placePanel(places[id], places, state.hazard, state.level, { id, address: state.address, ready: places.STATE.asset_fire, heat, heatOn: state.heat, weather, climate: state.climate });
   open.forEach((k) => { const d = $(`#panel details[data-k="${k}"]`); if (d) d.open = true; });
   $('#panel').hidden = false;
   $('#finding').hidden = true;
@@ -153,15 +157,22 @@ function setHeat() {
     for (const part of ['noparcels', 'notrun', 'nofema']) map.setFilter(placeLayer(v, part), ['==', 'x', 'y']);
   }
   for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line', 'fire-far', 'fire', 'fire-line', 'both-far', 'both-far-line', 'both']) map.setLayoutProperty(id, 'visibility', 'none');
-  map.setLayoutProperty('heat', 'visibility', 'visible');
+  const cl = weather ? state.climate : 'heat'; // Extreme Weather: Days 90°F or Hotter | Days Above 32°F | Severe Drought
+  map.setLayoutProperty('heat', 'visibility', cl === 'heat' ? 'visible' : 'none');
+  for (const k of ['drought', 'snow']) map.getLayer(k) && map.setLayoutProperty(k, 'visibility', cl === k ? 'visible' : 'none');
+  const btn = $('.hazard[data-hazard="heat"]'), cc = $('#climate-controls');
+  btn.style.setProperty('--c', `var(--${cl})`);
+  $('#climate-src').textContent = CLIMATE_SRC[cl];
+  cc.hidden = !weather; btn.after(cc);
+  $$('#climate-controls .cl-switch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.climate === cl)));
   state.assetsOn = false; updateAssets();
   $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === 'heat')));
   $('#level-controls').hidden = true;
   $('#assets-step').hidden = true;  // asset counts are flood/wildfire only
-  $('#finding').className = 'finding hz-heat';
-  $('#finding').innerHTML = heatFinding(heat);
+  $('#finding').className = `finding hz-${cl}`;
+  $('#finding').innerHTML = cl === 'snow' ? snowFinding(weather) : cl === 'drought' ? droughtFinding(weather) : heatFinding(heat);
   if (state.selected) { const top = $('#panel').scrollTop; openPanel(state.selected); $('#panel').scrollTop = top; }
-  $('#legend').innerHTML = $('#legend-controls').innerHTML = heatLegend(heat);
+  $('#legend').innerHTML = $('#legend-controls').innerHTML = cl === 'snow' ? snowLegend() : cl === 'drought' ? droughtLegend() : heatLegend(heat);
 }
 
 function setHazard(hazard) {
@@ -169,6 +180,9 @@ function setHazard(hazard) {
   state.heat = false;
   $('#assets-step').hidden = false;
   map.getLayer('heat') && map.setLayoutProperty('heat', 'visibility', 'none');
+  for (const k of ['drought', 'snow']) map.getLayer(k) && map.setLayoutProperty(k, 'visibility', 'none');
+  $('#climate-controls').hidden = true;
+  $('.hazard[data-hazard="heat"]').style.setProperty('--c', 'var(--heat)');
   state.hazard = hazard;
   showHazard(map, hazard);
   updateAssets();
@@ -330,6 +344,8 @@ function bindPanel() {
     if (level) return toggleLevel(level);
     const pick = e.target.closest('[data-pick]');
     if (pick) return setHazard(pick.dataset.pick);
+    const cl = e.target.closest('[data-climate]');
+    if (cl) { state.climate = cl.dataset.climate; return setHazard('heat'); }
     if (e.target.closest('[data-heat]')) return setHazard('heat');
     const go = e.target.closest('[data-goto]');
     if (go) selectPlace(go.dataset.goto);
@@ -359,6 +375,9 @@ async function init() {
   await addLayers(map, shapes, labels);
   heat = await fetch('data/heat.json').then((r) => r.json());
   await addHeatLayer(map, heat);
+  weather = await fetch('data/weather.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (weather?.state) { addSnowLayer(map, weather, shapes.county); addDroughtLayer(map, weather, shapes.county); }
+  $('#climate-controls').addEventListener('click', (e) => { const b = e.target.closest('[data-climate]'); if (b) { state.climate = b.dataset.climate; setHazard('heat'); } });
   $$('[data-heatcount]').forEach((s) => { s.textContent = `${Math.round(heat.STATE.d)} days a year where people live`; });
   fillPlaceSelect();
   fillAssetTypes();
