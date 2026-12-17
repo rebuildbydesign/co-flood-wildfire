@@ -167,8 +167,7 @@ function setHeat() {
   const btn = $('.hazard[data-hazard="heat"]'), cc = $('#climate-controls');
   btn.style.setProperty('--c', `var(--${cl})`);
   $('#climate-src').textContent = weather ? WX_SRC : 'NOAA';
-  const nums = weather ? { heat: Math.round(heat.STATE.d), snow: Math.round(weather.state.above32.d_1524), drought: Math.round(weather.state.drought_wk_1524) } : {};
-  cc.innerHTML = weather ? `<p class="lv-label">Extreme weather measure <button class="lv-info" data-tip="${WX_INFO}" aria-label="${WX_INFO}">i</button></p>${weatherSwitches(cl, nums)}` : '';
+  cc.innerHTML = weather ? `<p class="lv-label">Extreme weather measure <button class="lv-info" data-tip="${WX_INFO}" aria-label="${WX_INFO}">i</button></p>${weatherSwitches(cl)}` : '';
   cc.hidden = !weather; btn.after(cc);
   state.assetsOn = false; updateAssets();
   $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === 'heat')));
@@ -197,8 +196,7 @@ function setHazard(hazard) {
   const levels = $('#level-controls');
   levels.hidden = hazard === 'flood';
   const tip = `High: 70th percentile and up in Colorado. Medium: 40th to 70th.${hazard === 'both' ? ' Flood has one level: the 100-year floodplain.' : ''}`;
-  const d = places.STATE[hazard === 'both' ? 'both' : 'fire'];
-  levels.innerHTML = `<p class="lv-label">Wildfire risk level <button class="lv-info" data-tip="${tip}" aria-label="${tip}">i</button></p>${levelSwitches(d.hi ? { hi: d.hi.parcels, mo: d.parcels - d.hi.parcels } : null, state.level)}`;
+  levels.innerHTML = `<p class="lv-label">Wildfire risk level <button class="lv-info" data-tip="${tip}" aria-label="${tip}">i</button></p>${levelSwitches(null, state.level)}`;
   const now = atLevel(places.STATE, state.level); // statewide count on each hazard button, for the levels switched on
   $$('[data-count]').forEach((s) => { s.textContent = `${count(now[s.dataset.count].parcels)} properties in Colorado`; });
   if (!levels.hidden) $(`.hazard[data-hazard="${hazard}"]`).after(levels);
