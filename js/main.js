@@ -115,6 +115,7 @@ function setView(view, { keepPanel = false } = {}) {
   if (!keepPanel) closePanel();
   state.view = view;
   showView(map, view);
+  if (state.heat) for (const v of Object.keys(VIEWS)) for (const part of ['noparcels', 'notrun', 'nofema']) map.setLayoutProperty(placeLayer(v, part), 'visibility', 'none');
   $('#view-select').value = view;
   fillPlaceSelect();
 }
@@ -154,7 +155,10 @@ function setHeat() {
   state.heat = true;
   for (const v of Object.keys(VIEWS)) {
     map.setFilter(placeLayer(v, 'fill'), null);
-    for (const part of ['noparcels', 'notrun', 'nofema']) map.setFilter(placeLayer(v, part), ['==', 'x', 'y']);
+    for (const part of ['noparcels', 'notrun', 'nofema']) {
+      map.setFilter(placeLayer(v, part), ['==', 'x', 'y']);
+      map.setLayoutProperty(placeLayer(v, part), 'visibility', 'none'); // a filter alone sometimes leaves pattern fills painted
+    }
   }
   for (const id of ['floodplain', 'parcels-far', 'parcels-far-line', 'parcels', 'parcels-line', 'fire-far', 'fire', 'fire-line', 'both-far', 'both-far-line', 'both']) map.setLayoutProperty(id, 'visibility', 'none');
   const cl = weather ? state.climate : 'heat'; // Extreme Weather: Days 90°F or Hotter | Days Above 32°F | Severe Drought
@@ -184,6 +188,7 @@ function setHazard(hazard) {
   $('#climate-controls').hidden = true;
   $('.hazard[data-hazard="heat"]').style.setProperty('--c', 'var(--heat)');
   state.hazard = hazard;
+  showView(map, state.view); // brings back the gap patterns Extreme Weather hid
   showHazard(map, hazard);
   updateAssets();
   $$('.hazard').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hazard === hazard)));
