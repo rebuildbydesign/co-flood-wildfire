@@ -95,7 +95,7 @@ export function about(places) {
     <h3>Days Above 32°F</h3>
     <p>Days from November to April when the average temperature (the middle of the high and low) was above 32°F, from the same NOAA grid, on land 9,000 ft and higher. Each county’s number is the average over its high country land. Counties with no land 9,000 ft or higher have no number. In counties with a ski area, the popup also shows Leisure and Hospitality jobs (U.S. Bureau of Labor Statistics) and April 1, 2026 snowpack at the nearest SNOTEL station (USDA NRCS).</p>
     <h3>Severe Drought</h3>
-    <p>Weeks a year when severe drought or worse (D2 to D4) covered half or more of the county, from the U.S. Drought Monitor, 2005 to 2024. The popup also shows crop insurance payouts for drought, for pasture, rangeland and forage, and for failure of irrigation supply (USDA Risk Management Agency), not adjusted for inflation.</p>
+    <p>Weeks a year when severe drought or worse (D2 to D4) covered half or more of the county, from the U.S. Drought Monitor, 2005 to 2024. The popup also shows crop insurance payouts for drought, for pasture, rangeland and forage, and for failure of irrigation supply (USDA Risk Management Agency), not adjusted for inflation. Pasture, rangeland and forage payouts are rainfall index insurance, and far more of it was bought after 2015, so their rise is mostly more coverage.</p>
     <h3>Public Assets</h3>
     <p>An asset counts as at high flood risk when the 100-year floodplain is within 100 ft of it, and at elevated wildfire risk when land at Colorado’s 40th percentile or higher is within 100 ft of it (High: the 70th or higher). Parks and Superfund sites count if any part touches it.</p>
     <h3>Legislative Districts</h3>
