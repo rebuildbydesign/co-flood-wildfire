@@ -8,11 +8,11 @@ export const SNOW = {
   breaks: [35, 45, 55, 65],
   ramp: ['#deebf7', '#9ecae1', '#6baed6', '#3182bd', '#08519c'],
 };
-const DEF = 'Days from November to April when the average temperature (the middle of the high and low) was above 32°F, on land 9,000 ft and higher.';
+const DEF = 'Days from November to April when the average temperature (the middle of the high and low) was above 32°F, in snowpack areas (land 9,000 ft and higher).';
 
 export function addSnowLayer(map, w, counties) {
   const features = counties.features.map((f) => ({ type: 'Feature', geometry: f.geometry,
-    properties: { PLACE_ID: f.properties.PLACE_ID, d: w.counties[f.properties.PLACE_ID]?.above32?.d_1524 ?? -1 } }));
+    properties: { PLACE_ID: f.properties.PLACE_ID, d: w.counties[f.properties.PLACE_ID]?.above32?.d ?? -1 } }));
   map.addSource('snow', { type: 'geojson', data: { type: 'FeatureCollection', features } });
   const [b, c] = [SNOW.breaks, SNOW.ramp];
   map.addLayer({ id: 'snow', type: 'fill', source: 'snow', layout: { visibility: 'none' },
@@ -22,18 +22,18 @@ export function addSnowLayer(map, w, counties) {
 export function snowLegend() {
   const b = SNOW.breaks;
   const labels = [`Under ${b[0]} days`, `${b[0]} to ${b[1]}`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} or more`];
-  return `<div class="legend-title">Days Above 32°F a Snow Season</div>
+  return `<div class="legend-title">Days Above 32°F in Snowpack Areas</div>
     <ul class="legend-list">${SNOW.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
       <li><span class="sw sw-none"></span>No land 9,000 ft or higher</li></ul>
-    <p class="legend-note">Average a season, November to April, 2015 to 2024, high country land in each county.</p>`;
+    <p class="legend-note">Average a snow season, November to April, 2006 to 2025. Snowpack areas = land 9,000 ft and higher in each county.</p>`;
 }
 
 export function snowFinding(w) {
   const s = w.state.above32;
   return `<div class="card-label">Statewide Findings for Days Above 32°F</div>
-    <p><b>${r(s.d_1524)}</b> days above 32°F each snow season in the high country, average Colorado county, 2015 to 2024</p>
-    <p>Up from <b>${r(s.d_0514)}</b> (2005 to 2014), and up in <b>${s.up} of ${s.counties}</b> high country counties</p>
-    <p class="fine">PRISM daily averages via NOAA, 2005 to 2024 snow seasons.</p>`;
+    <p><b>${r(s.d)}</b> days above 32°F each snow season in snowpack areas, average Colorado county</p>
+    <p>${r(s.l) > r(s.e) ? 'Up' : r(s.l) < r(s.e) ? 'Down' : 'No change'} from <b>${r(s.e)}</b> (2006 to 2015) to <b>${r(s.l)}</b> (2016 to 2025)</p>
+    <p class="fine">PRISM daily averages via NOAA, 2006 to 2025 snow seasons.</p>`;
 }
 
 // Ski counties: Leisure and Hospitality jobs (BLS QCEW) and April 1 snowpack (NRCS SNOTEL), folded.
@@ -58,18 +58,18 @@ export function snowBody(p, id, places, w, climate) {
   const c = w.counties[id];
   if (p.level === 'town') {
     const ids = (p.county_ids || []).filter((x) => w.counties[x]?.above32);
-    return pointer(climate, 'hz-snow', ids.length ? `Snow numbers are by county. See ${countyLinks(ids, places, (x) => `${r(w.counties[x].above32.d_1524)} days`)}.`
+    return pointer(climate, 'hz-snow', ids.length ? `Snow numbers are by county. See ${countyLinks(ids, places, (x) => `${r(w.counties[x].above32.d)} days`)}.`
       : 'Snow numbers are by county. This town’s county has no land 9,000 ft or higher.');
   }
   if (p.level !== 'county') return pointer(climate, 'hz-snow', 'Snow numbers are by county. Counties in this district are listed below.');
   if (!c?.above32) return pointer(climate, 'hz-snow', 'This county has no land 9,000 ft or higher, so there is no snow season number.');
   const a = c.above32;
-  return measureCard({ cls: 'hz-snow', big: a.d_1524, words: 'days above <b>32°F</b> each snow season in the high country', early: a.d_0514, avg: w.state.above32.d_1524,
-    rank: a.rank_1524, of: w.state.above32.counties, def: DEF, unit: 'days', chartTitle: 'Days Above 32°F by Snow Season', barWord: 'season', vals: a.days_by_year,
+  return measureCard({ cls: 'hz-snow', big: a.d, words: 'days above <b>32°F</b> each snow season in snowpack areas', early: a.e, late: a.l, avg: w.state.above32.d,
+    rank: a.rank, of: w.state.above32.counties, def: DEF, unit: 'days', chartTitle: 'Days Above 32°F by Snow Season', barWord: 'season', vals: a.days_by_year,
     yearLabel: season, fold: skiFold(c.snow) }, climate);
 }
 
 export function snowPlaces(p, places, w) {
-  const rows = Object.keys(p.by_county || {}).filter((c) => w.counties[c]?.above32).map((c) => ({ id: c, name: places[c].name, v: w.counties[c].above32.d_1524 }));
-  return districtCounties(p, places, rows, 'Snow season days above 32°F in the high country, 2015 to 2024, for the whole county.', 'hz-snow', 'No county in this district has land 9,000 ft or higher.');
+  const rows = Object.keys(p.by_county || {}).filter((c) => w.counties[c]?.above32).map((c) => ({ id: c, name: places[c].name, v: w.counties[c].above32.d }));
+  return districtCounties(p, places, rows, 'Snow season days above 32°F in snowpack areas, 2006 to 2025 average, for the whole county.', 'hz-snow', 'No county in this district has land 9,000 ft or higher.');
 }

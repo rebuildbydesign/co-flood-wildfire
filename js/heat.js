@@ -19,16 +19,16 @@ export function heatLegend(heat) {
   return `<div class="legend-title">Days 90°F or Hotter a Year</div>
     <ul class="legend-list">${ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
       <li><span class="sw" style="background:none;border:1px solid #6d7275"></span>Under 1 day</li></ul>
-    <p class="legend-note">Average a year, 2005 to 2024.</p>`;
+    <p class="legend-note">Average a year, 2006 to 2025.</p>`;
 }
 
 export function heatFinding(heat) {
   const s = heat.STATE;
   return `<div class="card-label">Statewide Findings for Days 90°F or Hotter</div>
     <p><b>${days(s.d)}</b> days a year over 90°F, where Coloradans live</p>
-    <p>Up from <b>${days(s.e)}</b> (2005 to 2014) to <b>${days(s.l)}</b> (2015 to 2024)</p>
+    <p>Up from <b>${days(s.e)}</b> (2006 to 2015) to <b>${days(s.l)}</b> (2016 to 2025)</p>
     <p><b>${(s.res30 / 1e6).toFixed(1)} million</b> residents live where summers average 30+ hot days</p>
-    <p class="fine">PRISM daily highs via NOAA, 2005 to 2024.</p>`;
+    <p class="fine">PRISM daily highs via NOAA, 2006 to 2025.</p>`;
 }
 
 // 20 small bars, one per year, with the 20-year average as a dashed line.
@@ -43,7 +43,7 @@ function yearBars(h, years) {
       <rect class="bar" x="${x + 1}" y="${y(v)}" width="${bw - 2}" height="${H - pad - y(v)}" rx="1"/>
       <text class="tip" x="${at[1]}" y="${Math.max(11, y(v) - 4)}" text-anchor="${at[0]}">${years[i]}: ${days(v)} days</text></g>`;
   }).join('');
-  return `<svg class="heat-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hot days each year, 2005 to 2024">
+  return `<svg class="heat-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hot days each year, 2006 to 2025">
     ${bars}<line x1="4" x2="${W - 4}" y1="${y(h.d)}" y2="${y(h.d)}" class="avg"/>
     <text x="4" y="${H - 4}">${years[0]}</text><text x="${W - 4}" y="${H - 4}" text-anchor="end">${years.at(-1)}</text></svg>`;
 }
@@ -54,10 +54,10 @@ export function heatCard(p, h, heat, climate = 'heat') {
   const change = days(h.l) - days(h.e);
   return `<div class="c-cols c-hz hz-heat">${switchBar(climate)}
     <div class="c-lcol"><div class="c-card">
-      <p class="c-big">${days(h.d)}</p><p class="c-words">days a year with a high of <b>90°F or more</b>, 2005 to 2024 average</p>
+      <p class="c-big">${days(h.d)}</p><p class="c-words">days a year with a high of <b>90°F or more</b>, 2006 to 2025 average</p>
       <dl class="c-stats">
-        <dt>2005 to 2014</dt><dd>${days(h.e)} days</dd>
-        <dt>2015 to 2024</dt><dd>${days(h.l)} days</dd>
+        <dt>2006 to 2015</dt><dd>${days(h.e)} days</dd>
+        <dt>2016 to 2025</dt><dd>${days(h.l)} days</dd>
         <dt>Change</dt><dd>${signed(change)} days</dd>
         ${rank ? `<dt>Rank in Colorado</dt><dd>${top ? `<span class="rank-top">${rank}</span>` : rank}</dd>` : ''}</dl>
       ${h.src === 'area' ? `<p class="c-note">${p.no_parcels ? 'No property data here' : 'No residents here'}, so this is the average over the land, not where people live.</p>` : '<p class="c-note">Averaged where people live.</p>'}

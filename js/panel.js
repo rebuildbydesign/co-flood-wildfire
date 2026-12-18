@@ -91,11 +91,11 @@ export function about(places) {
     <h3>Extreme Weather</h3>
     <p>Extreme Weather numbers are for places, not counts of properties at risk, and public assets are not shown. Days 90°F or Hotter covers counties, municipalities and districts; Days Above 32°F and Severe Drought are by county.</p>
     <h3>Days 90°F or Hotter</h3>
-    <p>Days with a high of 90°F or more, 2005 to 2024, from NOAA’s 4 km temperature grid, averaged where people live. Daytime highs only; the grid misses block-by-block heat.</p>
+    <p>Days with a high of 90°F or more, 2006 to 2025, from NOAA’s 4 km temperature grid, averaged where people live. Daytime highs only; the grid misses block-by-block heat.</p>
     <h3>Days Above 32°F</h3>
-    <p>Days from November to April when the average temperature (the middle of the high and low) was above 32°F, from the same NOAA grid, on land 9,000 ft and higher. Each county’s number is the average over its high country land. Counties with no land 9,000 ft or higher have no number. In counties with a ski area, the popup also shows Leisure and Hospitality jobs (U.S. Bureau of Labor Statistics) and April 1, 2026 snowpack at the nearest SNOTEL station (USDA NRCS).</p>
+    <p>Days from November to April when the average temperature (the middle of the high and low) was above 32°F, from the same NOAA grid, in snowpack areas: land 9,000 ft and higher. Each county’s number is the average over its snowpack areas. Counties with no land 9,000 ft or higher have no number. In counties with a ski area, the popup also shows Leisure and Hospitality jobs (U.S. Bureau of Labor Statistics) and April 1, 2026 snowpack at the nearest SNOTEL station (USDA NRCS).</p>
     <h3>Severe Drought</h3>
-    <p>Weeks a year when severe drought or worse (D2 to D4) covered half or more of the county, from the U.S. Drought Monitor, 2005 to 2024. The popup also shows crop insurance payouts for drought, for pasture, rangeland and forage, and for failure of irrigation supply (USDA Risk Management Agency), not adjusted for inflation. Pasture, rangeland and forage payouts are rainfall index insurance, and far more of it was bought after 2015, so their rise is mostly more coverage.</p>
+    <p>Weeks a year when severe drought or worse (D2 to D4) covered half or more of the county, from the U.S. Drought Monitor, 2006 to 2025. The popup also shows crop insurance payouts for drought, for pasture, rangeland and forage, and for failure of irrigation supply (USDA Risk Management Agency), not adjusted for inflation. Pasture, rangeland and forage payouts are rainfall index insurance, and far more of it was bought after 2015, so their rise is mostly more coverage.</p>
     <h3>Public Assets</h3>
     <p>An asset counts as at high flood risk when the 100-year floodplain is within 100 ft of it, and at elevated wildfire risk when land at Colorado’s 40th percentile or higher is within 100 ft of it (High: the 70th or higher). Parks and Superfund sites count if any part touches it.</p>
     <h3>Legislative Districts</h3>
@@ -111,10 +111,10 @@ export function about(places) {
       <li>FEMA National Flood Hazard Layer, 100-year floodplain</li>
       <li>Colorado state flood studies (CWCB) and a FEMA draft map, for 7 counties with no final FEMA map</li>
       <li>USDA Forest Service, Wildfire Risk to Communities: Risk to Homes (2024)</li>
-      <li>NOAA PRISM daily high temperature, via NOAA SC-ACIS (2005 to 2024), for days 90°F or hotter</li>
-      <li>NOAA PRISM daily average temperature, via NOAA RCC-ACIS (November 2004 to April 2024), for days above 32°F</li>
-      <li>U.S. Drought Monitor (National Drought Mitigation Center, USDA, NOAA), county statistics, 2005 to 2024</li>
-      <li>USDA Risk Management Agency, Cause of Loss files, crop years 2005 to 2024</li>
+      <li>NOAA PRISM daily high temperature, via NOAA SC-ACIS (2006 to 2025), for days 90°F or hotter</li>
+      <li>NOAA PRISM daily average temperature, via NOAA RCC-ACIS (November 2005 to April 2025), for days above 32°F</li>
+      <li>U.S. Drought Monitor (National Drought Mitigation Center, USDA, NOAA), county statistics, 2006 to 2025</li>
+      <li>USDA Risk Management Agency, Cause of Loss files, crop years 2006 to 2025</li>
       <li>U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages (QCEW)</li>
       <li>USDA NRCS SNOTEL, snow water equivalent, April 1, 2026</li>
       <li>Ski areas: OpenSkiMap, © OpenStreetMap contributors (ODbL)</li>

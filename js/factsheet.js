@@ -117,9 +117,9 @@ function heatStrip(p, h, state) {
   return `<section class="heat-strip">
     <h3>Hot Days <span>90°F or more</span></h3>
     <p class="hs-big"><b>${r(h.d)}</b> days a year</p>
-    <p class="hs-dec"><span class="ln">2005 to 2014: <b>${r(h.e)}</b></span><span class="ln">2015 to 2024: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</span></p>
+    <p class="hs-dec"><span class="ln">2006 to 2015: <b>${r(h.e)}</b></span><span class="ln">2016 to 2025: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</span></p>
     <p class="hs-vs"><span class="ln">Colorado: ${r(state.d)}${h.rank ? ` · <b>${nth(h.rank[0])}</b> of ${h.rank[1]} ${KINDS[p.level]}` : ''}</span>${h.src === 'area' ? `<span class="ln">Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}</span>` : ''}</p>
-    <svg class="hs-bars" viewBox="0 0 ${years * 5} 22" role="img" aria-label="Hot days each year, 2005 to 2024">${bars}</svg>
+    <svg class="hs-bars" viewBox="0 0 ${years * 5} 22" role="img" aria-label="Hot days each year, 2006 to 2025">${bars}</svg>
   </section>`;
 }
 
@@ -210,7 +210,7 @@ function sheet(id, p, places, shapes, heat) {
   ${gaps(p)}
   <footer class="foot">
     <p><b>How we count.</b> High flood risk: half or more of a property’s land is in the 100-year floodplain. Elevated wildfire risk: half or more is at Colorado’s 40th percentile or higher on the Forest Service’s Risk to Homes map (High = 70th and up).
-    Hot days: days with a high of 90°F or more, 2005 to 2024, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
+    Hot days: days with a high of 90°F or more, 2006 to 2025, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
     <p class="src">Sources: FEMA NFHL; CWCB; USDA Forest Service Wildfire Risk to Communities (2024); Colorado parcels and assessor values; Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>; US Census 2020; NOAA PRISM (hot days).
     Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026.</p>
   </footer>`;

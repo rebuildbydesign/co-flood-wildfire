@@ -7,14 +7,14 @@ export const CLIMATES = [['heat', 'Days 90°F or Hotter'], ['snow', 'Days Above 
 export const WX_SRC = 'NOAA and U.S. Drought Monitor'; // fixed source line under the Extreme Weather button, like the other hazards
 export const WX_INFO = 'County and place averages, not property counts. Pick one measure to color the map.';
 export const WX_TIP = {
-  heat: 'Days a year with a high of 90°F or hotter, averaged where people live. NOAA PRISM, 2005 to 2024.',
-  snow: 'Days from November to April when the average temperature was above 32°F, on land 9,000 ft and higher. NOAA PRISM, 2015 to 2024.',
-  drought: 'Weeks a year when severe drought or worse covered half the county or more. U.S. Drought Monitor, 2015 to 2024.',
+  heat: 'Days a year with a high of 90°F or hotter, averaged where people live. NOAA PRISM, 2006 to 2025.',
+  snow: 'Days from November to April when the average temperature was above 32°F, in snowpack areas (land 9,000 ft and higher). NOAA PRISM, 2006 to 2025.',
+  drought: 'Weeks a year when severe drought or worse covered half the county or more. U.S. Drought Monitor, 2006 to 2025.',
 };
 // Wildfire-level style boxes: a colour tick, the number (sidebar: Colorado; popup: none), the measure. One is on at a time.
 export const weatherSwitches = (cl, nums = {}, tipAttr = 'data-tip') => `<div class="lv-switches wx-switches" role="group" aria-label="Extreme weather measure">${CLIMATES
   .map(([k, n]) => `<button class="lv-switch wx-${k}" data-climate="${k}" ${tipAttr}="${WX_TIP[k]}" aria-pressed="${cl === k}"><span class="tick" aria-hidden="true"></span>${nums[k] != null ? `<b>${nums[k]}</b> ` : ''}${n}</button>`).join('')}</div>`;
-export const YEARS = Array.from({ length: 20 }, (_, i) => 2005 + i);
+export const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i);
 
 export const r = Math.round;
 export const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
@@ -27,8 +27,8 @@ export const switchBar = (climate) => `<div class="cl-bar">${weatherSwitches(cli
 // The Extreme Weather tab in the popup's hazard row.
 export function weatherTab(p, id, h, w, climate, on) {
   const c = w?.counties?.[id], county = p.level === 'county';
-  const num = climate === 'snow' ? (county && c?.above32 ? `${r(c.above32.d_1524)} days above 32°F` : 'By county')
-    : climate === 'drought' ? (county && c?.drought ? `${r(c.drought.wk_1524)} drought weeks` : 'By county')
+  const num = climate === 'snow' ? (county && c?.above32 ? `${r(c.above32.d)} days above 32°F` : 'By county')
+    : climate === 'drought' ? (county && c?.drought ? `${r(c.drought.d)} drought weeks` : 'By county')
       : h ? `${r(h.d)} hot days` : '';
   if (!num) return '';
   return `<button class="hp-col hz-${climate}" data-heat="1" aria-pressed="${on}"><span class="t-name">Extreme Weather</span><span class="t-num">${num}</span></button>`;
@@ -44,20 +44,21 @@ function bars(m) {
       <rect class="bar" x="${x + 1}" y="${Y(v)}" width="${bw - 2}" height="${Math.max(0, H - pad - Y(v))}" rx="1"/>
       <text class="tip" x="${at[1]}" y="${Math.max(11, Y(v) - 4)}" text-anchor="${at[0]}">${m.yearLabel(i)}: ${r(v)} ${m.unit}</text></g>`;
   }).join('');
-  return `<svg class="heat-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.chartTitle}, 2005 to 2024">
+  return `<svg class="heat-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.chartTitle}, 2006 to 2025">
     ${g}<line x1="4" x2="${W - 4}" y1="${Y(avg)}" y2="${Y(avg)}" class="avg"/>
-    <text x="4" y="${H - 4}">2005</text><text x="${W - 4}" y="${H - 4}" text-anchor="end">2024</text></svg>`;
+    <text x="4" y="${H - 4}">2006</text><text x="${W - 4}" y="${H - 4}" text-anchor="end">2025</text></svg>`;
 }
 
-// County card: big number, decade change, Colorado average, rank, definition; bars by year; a folded section under the bars.
-// m: cls, big, words, early, avg, rank, of, def, unit, chartTitle, barWord, vals, yearLabel, fold
+// County card, same layout as Hot Days: 20-year average, both decades, change, Colorado average, rank, definition; bars by year; a fold.
+// m: cls, big (20-year), words, early (decade 1), late (decade 2), avg, rank, of, def, unit, chartTitle, barWord, vals, yearLabel, fold
 export function measureCard(m, climate) {
-  const ch = r(m.big) - r(m.early);
+  const ch = r(m.late) - r(m.early);
   return `<div class="c-cols c-hz ${m.cls}">${switchBar(climate)}
     <div class="c-lcol"><div class="c-card">
-      <p class="c-big">${r(m.big)}</p><p class="c-words">${m.words}, 2015 to 2024 average</p>
+      <p class="c-big">${r(m.big)}</p><p class="c-words">${m.words}, 2006 to 2025 average</p>
       <dl class="c-stats">
-        <dt>2005 to 2014</dt><dd>${r(m.early)} ${m.unit}</dd>
+        <dt>2006 to 2015</dt><dd>${r(m.early)} ${m.unit}</dd>
+        <dt>2016 to 2025</dt><dd>${r(m.late)} ${m.unit}</dd>
         <dt>Change</dt><dd>${signed(ch)} ${Math.abs(ch) === 1 ? m.unit.slice(0, -1) : m.unit}</dd>
         <dt>Colorado average</dt><dd>${r(m.avg)} ${m.unit}</dd>
         <dt>Rank in Colorado</dt><dd>${rankHTML(m.rank, m.of)}</dd></dl>
