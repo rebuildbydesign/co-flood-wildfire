@@ -66,5 +66,5 @@ export const LEVEL_WORDS = { all: 'elevated', hi: 'high', mo: 'medium' };
 export const hazardWords = (hz, lv) => (lv === 'all' || hz === 'flood' ? HAZARDS[hz].words
   : `at ${hz === 'both' ? 'flood and ' : ''}${LEVEL_WORDS[lv]} wildfire risk`);
 
-export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Nov 2026, or a newer state study or FEMA draft map in 7 counties with no final FEMA map)';
+export const FLOODPLAIN_LABEL = '100-year floodplain (FEMA’s current maps, downloaded Dec 2026, or a newer state study or FEMA draft map in 7 counties with no final FEMA map)';
 
