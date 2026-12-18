@@ -6,7 +6,7 @@ export const DROUGHT = {
   breaks: [6, 9, 12, 15], // 20-year average: 4 to 20 weeks
   ramp: ['#f6e8c3', '#dfc27d', '#bf812d', '#8c510a', '#543005'],
 };
-const DEF = 'A week counts when severe drought or worse covers half the county or more.';
+const DEF = 'A week counts when severe drought or worse covers half or more of the county.';
 
 export function addDroughtLayer(map, w, counties) {
   const features = counties.features.map((f) => ({ type: 'Feature', geometry: f.geometry,
@@ -27,7 +27,7 @@ export function droughtLegend() {
 
 export function droughtFinding(w) {
   const s = w.state;
-  return `<div class="card-label">Statewide Findings for Severe Drought</div>
+  return `<div class="card-label">Statewide Findings for Weeks in Severe Drought</div>
     <p><b>${r(s.drought.d)}</b> weeks a year in severe drought, average Colorado county</p>
     <p>Up from <b>${r(s.drought.e)}</b> (2006 to 2015) to <b>${r(s.drought.l)}</b> (2016 to 2025)</p>
     <p class="fine">U.S. Drought Monitor, 2006 to 2025.</p>`;

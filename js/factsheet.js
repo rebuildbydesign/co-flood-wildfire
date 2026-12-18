@@ -10,12 +10,14 @@ const get = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); r
 const KIND = { county: 'County', town: 'Municipality', ...CHAMBER };
 const GAP_WORDS = { no_parcels: 'no property data', no_fema: 'no flood map', partial_fema: 'flood map covers only part',
   no_values: 'no property values', most_values_missing: 'most property values missing' };
-const ROWS = 5;
+let ROWS = 5; // tables drop to 4 rows only when a sheet will not fit (see show)
 const KINDS = { county: 'counties', town: 'municipalities', house: 'State House districts', senate: 'State Senate districts', congress: 'Congressional districts' };
 const nth = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
-// "3rd of 65 State House districts". No rank for zero: a tie at the bottom says nothing.
+const RK = { ...KINDS, house: 'districts', senate: 'districts', congress: 'districts' };
+// "1st of 52 counties with flood maps". Ranks count properties at risk (1 = most); flood and both leave out places without a full flood map.
 const rankLine = (p, h, d) => (p.rank?.[h] && d.parcels > 0
-  ? ` · <b>${nth(p.rank[h][0])}</b> of ${p.rank[h][1]} ${KINDS[p.level]}` : '');
+  ? `<p class="rk">Rank: <b>${nth(p.rank[h][0])}</b> of ${p.rank[h][1]}${h === 'fire' ? ` ${RK[p.level]}` : ' with flood maps'}</p>` : '<p class="rk">&nbsp;</p>');
+
 // Residents: nearest 100 under 10,000, else nearest 1,000.
 const about = (n) => count(Math.round(n / (n < 10000 ? 100 : 1000)) * (n < 10000 ? 100 : 1000));
 
@@ -96,11 +98,11 @@ function hazardBlock(p, state, key) {
   const gap = p.no_parcels ? 'No property data from the state' : key !== 'fire' && p.no_fema ? 'No flood map available' : '';
   if (gap) return `<section class="hz hz-${key}"><h3>${title}</h3><p class="hz-gap">${gap}</p></section>`;
   const d = p[key], noValue = d.value == null || p.no_values;
-  const split = key === 'fire' && d.hi ? `<p class="split"><i class="sw sw-hi"></i>${count(d.hi.parcels)} High <i class="sw sw-mo"></i>${count(d.parcels - d.hi.parcels)} Medium</p>` : '';
+  const split = key === 'fire' && d.hi ? `<p class="split2"><span><i class="sw sw-hi"></i>${count(d.hi.parcels)} High</span><span><i class="sw sw-mo"></i>${count(d.parcels - d.hi.parcels)} Medium</span></p>` : '';
   return `<section class="hz hz-${key}"><h3>${title}</h3>
-    <p class="big">${count(d.parcels)}</p><p class="big-label">properties${d.share == null ? '' : `, ${pct(d.share)} of all here`}</p>
-    <p class="vs">Colorado: ${pct(state[key].share)}${rankLine(p, key, d)}</p>
-    ${split}
+    <div class="hz-top"><p class="big">${count(d.parcels)}</p>${split}</div><p class="big-label">properties${d.share == null ? '' : `, ${pct(d.share)} of all here`}</p>
+    <p class="vs">Statewide: ${pct(state[key].share)} of all properties</p>
+    ${rankLine(p, key, d)}
     <dl>
       <dt>Est. residents</dt><dd>${count(d.residents)}</dd>
       <dt>Property value</dt><dd>${noValue ? 'No data' : money(d.value)}</dd>
@@ -108,19 +110,58 @@ function hazardBlock(p, state, key) {
     </dl></section>`;
 }
 
-// Hot days: one slim row under the three hazard boxes, so the page still prints on one sheet.
-function heatStrip(p, h, state) {
-  if (!h) return '';
-  const r = Math.round, years = 20, mx = Math.max(...h.y, 1);
-  const bars = h.y.map((v, i) => `<rect x="${i * 5}" y="${22 - (v / mx) * 22}" width="4" height="${(v / mx) * 22}"/>`).join('');
-  const change = r(h.l) - r(h.e);
-  return `<section class="heat-strip">
-    <h3>Hot Days <span>90°F or more</span></h3>
-    <p class="hs-big"><b>${r(h.d)}</b> days a year</p>
-    <p class="hs-dec"><span class="ln">2006 to 2015: <b>${r(h.e)}</b></span><span class="ln">2016 to 2025: <b>${r(h.l)}</b> (${change > 0 ? '+' : ''}${change})</span></p>
-    <p class="hs-vs"><span class="ln">Colorado: ${r(state.d)}${h.rank ? ` · <b>${nth(h.rank[0])}</b> of ${h.rank[1]} ${KINDS[p.level]}` : ''}</span>${h.src === 'area' ? `<span class="ln">Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}</span>` : ''}</p>
-    <svg class="hs-bars" viewBox="0 0 ${years * 5} 22" role="img" aria-label="Hot days each year, 2006 to 2025">${bars}</svg>
-  </section>`;
+// ---------- Section 2: Extreme Weather (county numbers for 32°F and drought; heat for every place) ----------
+const r1 = (v) => (Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
+const sgn = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
+const short = (n) => n.replace(/ County$/, '');
+
+const fmtN = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10); // shown values
+function bars(vals, cls) {
+  const mx = Math.max(...vals, 1), n = vals.length, H = 24, top = vals.indexOf(Math.max(...vals));
+  return `<div class="wx-chart"><svg class="wx-bars ${cls}" viewBox="0 0 ${n * 5} ${H + 1}" preserveAspectRatio="none" role="img" aria-label="Each year, 2006 to 2025">${vals
+    .map((v, i) => `<rect x="${i * 5}" y="${H - (v / mx) * H}" width="4" height="${(v / mx) * H}"/>`).join('')}<line x1="0" x2="${n * 5}" y1="${H + 0.5}" y2="${H + 0.5}" class="base"/></svg>
+    <p class="wx-axis">high ${fmtN(vals[top])}</p></div>`;
+}
+
+// One card shape for every measure and place: title, scope line, big number + 20 bars, two rows, statewide average, rank.
+function wxCard(m) {
+  return `<section class="wx ${m.cls}"><h3>${m.title}</h3><p class="wx-tag">${m.tag}</p>
+    <div class="wx-top"><p class="big">${m.bigText ?? fmtN(m.big)}<span class="big-label">${m.unit}</span></p>${m.vals ? bars(m.vals, m.cls) : '<div class="wx-chart"></div>'}</div>
+    <dl>${m.rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}
+      <dt>Statewide average</dt><dd>${fmtN(m.avg)}</dd>
+      <dt>Rank in Colorado</dt><dd>${m.rank ? `${nth(m.rank)} of ${m.of}` : '–'}</dd></dl></section>`;
+}
+const decades = (e, l) => { const a = fmtN(e), b = fmtN(l), ch = Math.round((b - a) * 10) / 10;
+  return [['2006 to 2015', a], ['2016 to 2025', `${b} <span class="wx-ch">(${ch > 0 ? '+' : ch < 0 ? '−' : ''}${Math.abs(ch)})</span>`]]; };
+const wxGap = (cls, title, tag, line) => `<section class="wx ${cls}"><h3>${title}</h3><p class="wx-tag">${tag}</p><p class="hz-gap">${line}</p></section>`;
+
+const T = { heat: 'Days 90°F or Hotter', snow: 'Days Above 32°F', drought: 'Weeks in Severe Drought' };
+
+function weatherSection(id, p, places, heat, w) {
+  const h = heat[id], district = DISTRICT_VIEWS.includes(p.level);
+  const heatTag = h?.src === 'area' ? `Land-area average: ${p.no_parcels ? 'no property data' : 'no residents'}` : 'Averaged where people live';
+  const heatCard = h ? wxCard({ cls: 'wx-heat', title: T.heat, tag: heatTag, big: h.d, unit: 'days a year', vals: h.y,
+    rows: decades(h.e, h.l), avg: heat.STATE.d, rank: h.rank?.[0], of: h.rank?.[1] }) : wxGap('wx-heat', T.heat, 'Averaged where people live', 'No number here');
+  const countyIds = p.level === 'county' ? [id] : p.level === 'town' ? p.county_ids : Object.keys(p.by_county || {});
+  const one = (k) => {
+    const cls = `wx-${k}`, key = k === 'snow' ? 'above32' : 'drought', st = w.state[key], of = k === 'snow' ? st.counties : 64;
+    const unit = k === 'snow' ? 'days a snow season' : 'weeks a year', where = k === 'snow' ? 'Nov to Apr, land 9,000 ft and higher' : 'Half or more of the county';
+    if (countyIds.length > 1) { // district over several counties: the range across them
+      const rows = countyIds.map((c) => ({ name: places[c].name.replace(/ County$/, ''), v: w.counties[c]?.[key]?.d })).filter((x) => x.v != null).sort((a, b) => b.v - a.v);
+      if (!rows.length) return wxGap(cls, T[k], `By county · ${where}`, 'No county in this district has land 9,000 ft or higher');
+      const hi = rows[0], lo = rows.at(-1);
+      return wxCard({ cls, title: T[k], tag: `Range across ${rows.length} of ${countyIds.length} counties`, bigText: `${fmtN(lo.v)}–${fmtN(hi.v)}`, unit, vals: null,
+        rows: [['Highest', `${esc(hi.name)} ${fmtN(hi.v)}`], ['Lowest', `${esc(lo.name)} ${fmtN(lo.v)}`]], avg: st.d, rank: null });
+    }
+    const cid = countyIds[0], d = w.counties[cid]?.[key], cname = esc(places[cid].name);
+    const tag = p.level === 'county' ? where : `${cname} number`;
+    if (!d) return wxGap(cls, T[k], tag, `No land 9,000 ft or higher in ${cname}`);
+    return wxCard({ cls, title: T[k], tag, big: d.d, unit, vals: k === 'snow' ? d.days_by_year : d.weeks_by_year,
+      rows: decades(d.e, d.l), avg: st.d, rank: d.rank, of });
+  };
+  return `<section class="part part-2">
+    <h2 class="part-h"><span class="part-n">2</span>Extreme Weather <span class="part-sub">2006 to 2025 averages for the place · not counted by property</span></h2>
+    <div class="wx-row">${heatCard}${one('snow')}${one('drought')}</div></section>`;
 }
 
 function assetTable(p) {
@@ -128,10 +169,10 @@ function assetTable(p) {
     .filter((r) => r.n);
   if (!rows.length) return '<section class="block"><h3>Public Assets at Risk</h3><p class="fine">No public assets in our list here.</p></section>';
   const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
-  const top = rows.filter((r) => r.flood + r.fire).sort((a, b) => b.flood + b.fire - a.flood - a.fire).slice(0, 5);
+  const top = rows.filter((r) => r.flood + r.fire).sort((a, b) => b.flood + b.fire - a.flood - a.fire).slice(0, ROWS);
   const fl = (v) => (p.no_fema ? '–' : count(v));
   return `<section class="block"><h3>Public Assets at Risk</h3>
-    <table><thead><tr><th>Type</th><th>Total</th><th class="c-flood">Flood</th><th class="c-fire">Wildfire</th><th class="c-both">Both</th></tr></thead>
+    <table><thead><tr class="grp"><th></th><th></th><th colspan="3">At risk</th></tr><tr><th>Type</th><th>All</th><th class="c-flood">Flood</th><th class="c-fire">Wildfire</th><th class="c-both">Both</th></tr></thead>
     <tbody>${top.map((r) => `<tr><td>${r.name}</td><td>${count(r.n)}</td><td>${fl(r.flood)}</td><td>${count(r.fire)}</td><td>${fl(r.both)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>All ${rows.length} types</td><td>${count(sum('n'))}</td><td>${fl(sum('flood'))}</td><td>${count(sum('fire'))}</td><td>${fl(sum('both'))}</td></tr></tfoot></table></section>`;
 }
@@ -150,13 +191,11 @@ function breakdown(p, places) {
     ${rows.length > ROWS ? `<p class="fine">Plus ${rows.length - ROWS} more with fewer properties at risk. All of them are on the map.</p>` : ''}</section>`;
 }
 
-function districtsBlock(p, places) {
+function repsLines(p, places) {
   if (!p.districts) return '';
   const say = (ids) => (ids.length === 1 ? `District ${places[ids[0]].num}${places[ids[0]].rep ? `, ${rep(places[ids[0]].rep)}` : ''}`
     : `Districts ${ids.map((id) => places[id].num).join(', ')}`);
-  return `<section class="block"><h3>Who Represents ${p.level === 'county' ? 'This County' : 'This Place'}${DISTRICT_VIEWS.some((v) => p.districts[v]?.length > 1) ? ' <span class="h3-note">most properties first</span>' : ''}</h3>
-    <div class="reps3">${DISTRICT_VIEWS.map((v) => `<div><p class="rep-kind">${VIEWS[v].label}</p><p>${say(p.districts[v] || [])}</p></div>`).join('')}</div>
-  </section>`;
+  return `<dl class="reps-h">${DISTRICT_VIEWS.map((v) => `<dt>${VIEWS[v].label}</dt><dd>${say(p.districts[v] || [])}</dd>`).join('')}</dl>`;
 }
 
 // Grouped by gap type, so a district with many gap counties still fits on the page.
@@ -172,6 +211,7 @@ function gaps(p) {
 
 // Too long for one Letter page (e.g. review boxes + hot days row): tighten step by step, only as far as needed.
 // Goal: all text on the page with at least 10px to spare (the bottom padding may shrink).
+const overPage = (el) => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
 function fitPage(el) {
   el.classList.remove('fit1', 'fit2', 'fit3');
   const over = () => el.scrollHeight - parseFloat(getComputedStyle(el).paddingBottom) + 10 > 11 * 96;
@@ -181,7 +221,7 @@ function fitPage(el) {
   }
 }
 
-function sheet(id, p, places, shapes, heat) {
+function sheet(id, p, places, shapes, heat, weather) {
   const district = DISTRICT_VIEWS.includes(p.level);
   const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
   const where = p.level === 'town' ? p.counties.join(', ') : district ? (Object.keys(p.by_county).length === 1 ? places[Object.keys(p.by_county)[0]].name : `${Object.keys(p.by_county).length} counties`) : '';
@@ -196,30 +236,32 @@ function sheet(id, p, places, shapes, heat) {
       <h1${p.name.length > 22 ? ' class="long"' : ''}>${esc(p.name)}</h1>
       ${district ? `<p class="seat">${SEAT[p.level]}: ${p.rep ? rep(p.rep) : '<span class="tbc">name from the Jan 2027 roster</span>'}</p>` : ''}
       ${where ? `<p class="ctx">${where}</p>` : ''}
+      ${district ? '' : repsLines(p, places)}
       ${headline(p)}
     </div>
     ${placeMap(shape, shapes.county)}
   </div>
+  <section class="part part-1">
+  <h2 class="part-h"><span class="part-n">1</span>Properties and Public Assets at Risk <span class="part-sub">counted property by property</span></h2>
   <div class="hz-row">${['flood', 'fire', 'both'].map((k) => hazardBlock(p, places.STATE, k)).join('')}</div>
-  ${heatStrip(p, heat[id], heat.STATE)}
-  <div class="two-col">
+  <div class="two-col${p.level === 'town' ? ' one' : ''}">
     ${assetTable(p)}
-    ${district ? breakdown(p, places) : p.level === 'county' ? breakdown(p, places) : districtsBlock(p, places)}
+    ${p.level === 'town' ? '' : breakdown(p, places)}
   </div>
-  ${p.level === 'county' ? `<div class="full">${districtsBlock(p, places)}</div>` : ''}
   ${gaps(p)}
+  </section>
+  ${weatherSection(id, p, places, heat, weather)}
   <footer class="foot">
-    <p><b>How we count.</b> High flood risk: half or more of a property’s land is in the 100-year floodplain. Elevated wildfire risk: half or more is at Colorado’s 40th percentile or higher on the Forest Service’s Risk to Homes map (High = 70th and up).
-    Hot days: days with a high of 90°F or more, 2006 to 2025, from a 4 km temperature grid, averaged where people live. Residents and tax are estimates. Ranks compare places of the same kind with data. Full method on the map.</p>
-    <p class="src">Sources: FEMA NFHL; CWCB; USDA Forest Service Wildfire Risk to Communities (2024); Colorado parcels and assessor values; Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>; US Census 2020; NOAA PRISM (hot days).
-    Full map: rebuildbydesign.github.io/co-flood-wildfire · Rebuild by Design, December 2026.</p>
+    <p><b>How we count.</b> <b>1</b> High flood risk: half or more of a property’s land is in FEMA’s 100-year floodplain. Elevated wildfire risk: half or more of its land is at Colorado’s 40th percentile or higher on the USDA Forest Service Risk to Homes map. Public assets, including parks and Superfund sites, are at risk when the asset or the 100 ft around it touches the floodplain or an elevated wildfire area. Flood + Wildfire properties are also counted in the flood and wildfire boxes. A property is one land parcel. <b>2</b> shows 20-year averages for the place from NOAA and the U.S. Drought Monitor, not property counts. Residents and tax are estimates. Rank 1 = most, among places of the same kind with data.</p>
+    <p class="src">Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>. <b>Full data sources and methodology: rebuildbydesign.org/colorado</b> · Rebuild by Design, December 2026.</p>
   </footer>`;
 }
 
 async function init() {
+  document.body.classList.add('db'); // design B (Judy 18 Dec): dark section bands, no row rules
   await window.gateOpen; // same password page as the map
   const views = ['county', 'town', ...DISTRICT_VIEWS];
-  const [places, heat, ...geo] = await Promise.all([get('data/places.json'), get('data/heat.json'), ...views.map((v) => get(VIEWS[v].file))]);
+  const [places, heat, weather, ...geo] = await Promise.all([get('data/places.json'), get('data/heat.json'), get('data/weather.json'), ...views.map((v) => get(VIEWS[v].file))]);
   const shapes = Object.fromEntries(views.map((v, i) => [v, geo[i]]));
   const opts = views.map((v) => `<optgroup label="${VIEWS[v].label}">${shapes[v].features.map((f) => f.properties)
     .sort((a, b) => (a.NUM ? a.NUM - b.NUM : a.NAME.localeCompare(b.NAME)))
@@ -233,8 +275,10 @@ async function init() {
     $('#back').href = `index.html#${id}`;
     document.title = `${p.name}: Colorado Hazard Map Fact Sheet`;
     delete document.body.dataset.ready;
-    $('#sheet').innerHTML = sheet(id, p, places, shapes, heat);
+    ROWS = 5;
+    $('#sheet').innerHTML = sheet(id, p, places, shapes, heat, weather);
     fitPage($('#sheet'));
+    if (overPage($('#sheet'))) { ROWS = 4; $('#sheet').innerHTML = sheet(id, p, places, shapes, heat, weather); fitPage($('#sheet')); }
     const shape = shapes[p.level].features.find((f) => f.properties.PLACE_ID === id);
     drawMap(shape).then(() => { document.body.dataset.ready = '1'; });
   };

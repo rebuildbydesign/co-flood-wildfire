@@ -1,4 +1,4 @@
-// Days Above 32°F under Extreme Weather: days above 32°F in the high country, November to April, by county.
+// Days Above 32°F under Extreme Weather: days above 32°F in snowpack areas, November to April, by county.
 // County fill, legend, statewide card, popup (ski jobs and snowpack folded). Data: data/weather.json (above32 + snow).
 
 import { escapeHTML as esc } from './format.js';
@@ -31,9 +31,9 @@ export function snowLegend() {
 export function snowFinding(w) {
   const s = w.state.above32;
   return `<div class="card-label">Statewide Findings for Days Above 32°F</div>
-    <p><b>${r(s.d)}</b> days above 32°F each snow season in snowpack areas, average Colorado county</p>
+    <p><b>${r(s.d)}</b> days above 32°F each snow season in snowpack areas, average county with snowpack areas</p>
     <p>${r(s.l) > r(s.e) ? 'Up' : r(s.l) < r(s.e) ? 'Down' : 'No change'} from <b>${r(s.e)}</b> (2006 to 2015) to <b>${r(s.l)}</b> (2016 to 2025)</p>
-    <p class="fine">PRISM daily averages via NOAA, 2006 to 2025 snow seasons.</p>`;
+    <p class="fine">PRISM daily averages via NOAA ACIS, 2006 to 2025 snow seasons.</p>`;
 }
 
 // Ski counties: Leisure and Hospitality jobs (BLS QCEW) and April 1 snowpack (NRCS SNOTEL), folded.
@@ -58,11 +58,11 @@ export function snowBody(p, id, places, w, climate) {
   const c = w.counties[id];
   if (p.level === 'town') {
     const ids = (p.county_ids || []).filter((x) => w.counties[x]?.above32);
-    return pointer(climate, 'hz-snow', ids.length ? `Snow numbers are by county. See ${countyLinks(ids, places, (x) => `${r(w.counties[x].above32.d)} days`)}.`
-      : 'Snow numbers are by county. This town’s county has no land 9,000 ft or higher.');
+    return pointer(climate, 'hz-snow', ids.length ? `Days above 32°F are by county. See ${countyLinks(ids, places, (x) => `${r(w.counties[x].above32.d)} days`)}.`
+      : 'Days above 32°F are by county. This town’s county has no land 9,000 ft or higher.');
   }
-  if (p.level !== 'county') return pointer(climate, 'hz-snow', 'Snow numbers are by county. Counties in this district are listed below.');
-  if (!c?.above32) return pointer(climate, 'hz-snow', 'This county has no land 9,000 ft or higher, so there is no snow season number.');
+  if (p.level !== 'county') return pointer(climate, 'hz-snow', 'Days above 32°F are by county. Counties in this district are listed below.');
+  if (!c?.above32) return pointer(climate, 'hz-snow', 'This county has no land 9,000 ft or higher, so there is no number for days above 32°F.');
   const a = c.above32;
   return measureCard({ cls: 'hz-snow', big: a.d, words: 'days above <b>32°F</b> each snow season in snowpack areas', early: a.e, late: a.l, avg: w.state.above32.d,
     rank: a.rank, of: w.state.above32.counties, def: DEF, unit: 'days', chartTitle: 'Days Above 32°F by Snow Season', barWord: 'season', vals: a.days_by_year,

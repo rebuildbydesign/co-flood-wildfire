@@ -25,10 +25,10 @@ export function heatLegend(heat) {
 export function heatFinding(heat) {
   const s = heat.STATE;
   return `<div class="card-label">Statewide Findings for Days 90°F or Hotter</div>
-    <p><b>${days(s.d)}</b> days a year over 90°F, where Coloradans live</p>
+    <p><b>${days(s.d)}</b> days a year 90°F or hotter, where Coloradans live</p>
     <p>Up from <b>${days(s.e)}</b> (2006 to 2015) to <b>${days(s.l)}</b> (2016 to 2025)</p>
     <p><b>${(s.res30 / 1e6).toFixed(1)} million</b> residents live where summers average 30+ hot days</p>
-    <p class="fine">PRISM daily highs via NOAA, 2006 to 2025.</p>`;
+    <p class="fine">PRISM daily highs via NOAA ACIS, 2006 to 2025.</p>`;
 }
 
 // 20 small bars, one per year, with the 20-year average as a dashed line.
@@ -54,7 +54,7 @@ export function heatCard(p, h, heat, climate = 'heat') {
   const change = days(h.l) - days(h.e);
   return `<div class="c-cols c-hz hz-heat">${switchBar(climate)}
     <div class="c-lcol"><div class="c-card">
-      <p class="c-big">${days(h.d)}</p><p class="c-words">days a year with a high of <b>90°F or more</b>, 2006 to 2025 average</p>
+      <p class="c-big">${days(h.d)}</p><p class="c-words">days a year with a high of <b>90°F or hotter</b>, 2006 to 2025 average</p>
       <dl class="c-stats">
         <dt>2006 to 2015</dt><dd>${days(h.e)} days</dd>
         <dt>2016 to 2025</dt><dd>${days(h.l)} days</dd>

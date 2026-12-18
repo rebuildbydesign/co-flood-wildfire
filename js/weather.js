@@ -7,9 +7,9 @@ export const CLIMATES = [['heat', 'Days 90°F or Hotter'], ['snow', 'Days Above 
 export const WX_SRC = 'NOAA and U.S. Drought Monitor'; // fixed source line under the Extreme Weather button, like the other hazards
 export const WX_INFO = 'County and place averages, not property counts. Pick one measure to color the map.';
 export const WX_TIP = {
-  heat: 'Days a year with a high of 90°F or hotter, averaged where people live. NOAA PRISM, 2006 to 2025.',
-  snow: 'Days from November to April when the average temperature was above 32°F, in snowpack areas (land 9,000 ft and higher). NOAA PRISM, 2006 to 2025.',
-  drought: 'Weeks a year when severe drought or worse covered half the county or more. U.S. Drought Monitor, 2006 to 2025.',
+  heat: 'Days a year with a high of 90°F or hotter, averaged where people live. PRISM via NOAA ACIS, 2006 to 2025.',
+  snow: 'Days from November to April when the average temperature was above 32°F, in snowpack areas (land 9,000 ft and higher). PRISM via NOAA ACIS, 2006 to 2025.',
+  drought: 'Weeks a year when severe drought or worse covered half or more of the county. U.S. Drought Monitor, 2006 to 2025.',
 };
 // Wildfire-level style boxes: a colour tick, the number (sidebar: Colorado; popup: none), the measure. One is on at a time.
 export const weatherSwitches = (cl, nums = {}, tipAttr = 'data-tip') => `<div class="lv-switches wx-switches" role="group" aria-label="Extreme weather measure">${CLIMATES
