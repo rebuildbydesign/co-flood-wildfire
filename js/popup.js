@@ -4,6 +4,7 @@
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, REP_CHECK, HAZARDS, hazardWords, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
 import { atLevel } from './levels.js';
+import { linkName } from './slugs.js';
 import { heatCard, heatPlaces } from './heat.js';
 import { weatherTab } from './weather.js';
 import { droughtBody, droughtPlaces } from './drought.js';
@@ -36,7 +37,7 @@ function head(p, id, places) {
     <h2>${esc(p.name)}</h2>
     ${isDistrict(p) ? `<p class="c-seat">${SEAT[p.level]}: ${p.rep ? rep(p.rep) : '<i>name from the Jan 2027 roster</i>'}</p>` : ''}
     <p class="c-sub">${p.no_parcels ? 'No property data from the state yet' : `Home to about <b>${about(p.residents)}</b> people on <b>${count(p.parcels)}</b> properties`}</p>
-    <a class="c-sheet" href="factsheet.html#${id}" target="_blank" rel="noopener">Fact Sheet ↗</a>
+    <a class="c-sheet" href="factsheet.html#${linkName(id, p)}" target="_blank" rel="noopener">Fact Sheet ↗</a>
   </header>`;
 }
 

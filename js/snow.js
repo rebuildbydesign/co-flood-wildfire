@@ -24,7 +24,7 @@ export function snowLegend() {
   const labels = [`Under ${b[0]} days`, `${b[0]} to ${b[1]}`, `${b[1]} to ${b[2]}`, `${b[2]} to ${b[3]}`, `${b[3]} or more`];
   return `<div class="legend-title">Days Above 32°F in Snowpack Areas</div>
     <ul class="legend-list">${SNOW.ramp.map((c, i) => `<li><span class="sw" style="background:${c}"></span>${labels[i]}</li>`).reverse().join('')}
-      <li><span class="sw sw-none"></span>No land 9,000 ft or higher</li></ul>
+      <li><span class="sw sw-none"></span>No land 9,000 ft and higher</li></ul>
     <p class="legend-note">Average a snow season, November to April, 2006 to 2025. Snowpack areas = land 9,000 ft and higher in each county.</p>`;
 }
 
@@ -59,10 +59,10 @@ export function snowBody(p, id, places, w, climate) {
   if (p.level === 'town') {
     const ids = (p.county_ids || []).filter((x) => w.counties[x]?.above32);
     return pointer(climate, 'hz-snow', ids.length ? `Days above 32°F are by county. See ${countyLinks(ids, places, (x) => `${r(w.counties[x].above32.d)} days`)}.`
-      : 'Days above 32°F are by county. This town’s county has no land 9,000 ft or higher.');
+      : 'Days above 32°F are by county. This town’s county has no land 9,000 ft and higher.');
   }
   if (p.level !== 'county') return pointer(climate, 'hz-snow', 'Days above 32°F are by county. Counties in this district are listed below.');
-  if (!c?.above32) return pointer(climate, 'hz-snow', 'This county has no land 9,000 ft or higher, so there is no number for days above 32°F.');
+  if (!c?.above32) return pointer(climate, 'hz-snow', 'This county has no land 9,000 ft and higher, so there is no number for days above 32°F.');
   const a = c.above32;
   return measureCard({ cls: 'hz-snow', big: a.d, words: 'days above <b>32°F</b> each snow season in snowpack areas', early: a.e, late: a.l, avg: w.state.above32.d,
     rank: a.rank, of: w.state.above32.counties, def: DEF, unit: 'days', chartTitle: 'Days Above 32°F by Snow Season', barWord: 'season', vals: a.days_by_year,
@@ -71,5 +71,5 @@ export function snowBody(p, id, places, w, climate) {
 
 export function snowPlaces(p, places, w) {
   const rows = Object.keys(p.by_county || {}).filter((c) => w.counties[c]?.above32).map((c) => ({ id: c, name: places[c].name, v: w.counties[c].above32.d }));
-  return districtCounties(p, places, rows, 'Snow season days above 32°F in snowpack areas, 2006 to 2025 average, for the whole county.', 'hz-snow', 'No county in this district has land 9,000 ft or higher.');
+  return districtCounties(p, places, rows, 'Snow season days above 32°F in snowpack areas, 2006 to 2025 average, for the whole county.', 'hz-snow', 'No county in this district has land 9,000 ft and higher.');
 }

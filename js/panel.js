@@ -83,7 +83,7 @@ export function parcelPopup(f) {
 
 export function about(places) {
   const from = (src) => countyNames(Object.values(places).filter((p) => p.level === 'county' && p.flood_source === src).map((p) => p.name).sort());
-  return `<h2>About the Data</h2>
+  return `<h2>Methodology</h2>
     <h3>High Flood Risk</h3>
     <p>A property is at high flood risk when half or more of its land is in the ${FLOODPLAIN_LABEL}. This measures land, not buildings.</p>
     <h3>Elevated Wildfire Risk</h3>
@@ -93,7 +93,7 @@ export function about(places) {
     <h3>Days 90°F or Hotter</h3>
     <p>Days with a high of 90°F or hotter, 2006 to 2025, from the PRISM 4 km temperature grid (via NOAA ACIS), averaged where people live. Daytime highs only; the grid misses block-by-block heat.</p>
     <h3>Days Above 32°F</h3>
-    <p>Days from November to April when the average temperature (the middle of the high and low) was above 32°F, from the same NOAA grid, in snowpack areas: land 9,000 ft and higher. Each county’s number is the average over its snowpack areas. Counties with no land 9,000 ft or higher have no number. In counties with a ski area, the popup also shows Leisure and Hospitality jobs (U.S. Bureau of Labor Statistics) and April 1, 2026 snowpack at the nearest SNOTEL station (USDA NRCS).</p>
+    <p>Days from November to April when the average temperature (the middle of the high and low) was above 32°F, from the same PRISM grid, in snowpack areas: land 9,000 ft and higher. Each county’s number is the average over its snowpack areas. Counties with no land 9,000 ft or higher have no number. In counties with a ski area, the popup also shows Leisure and Hospitality jobs (U.S. Bureau of Labor Statistics) and April 1, 2026 snowpack at the nearest SNOTEL station (USDA NRCS).</p>
     <h3>Weeks in Severe Drought</h3>
     <p>Weeks a year when severe drought or worse (D2 to D4) covered half or more of the county, from the U.S. Drought Monitor, 2006 to 2025. The popup also shows crop insurance payouts for drought, for pasture, rangeland and forage, and for failure of irrigation supply (USDA Risk Management Agency), not adjusted for inflation. Pasture, rangeland and forage payouts are rainfall index insurance, and far more of it was bought after 2015, so their rise is mostly more coverage.</p>
     <h3>Public Assets</h3>

@@ -11,6 +11,7 @@ import { addHeatLayer, heatFinding, heatLegend } from './heat.js';
 import { WX_INFO, WX_SRC, weatherSwitches } from './weather.js';
 import { addDroughtLayer, droughtFinding, droughtLegend } from './drought.js';
 import { addSnowLayer, snowFinding, snowLegend } from './snow.js';
+import { linkName, resolve } from './slugs.js';
 import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -93,7 +94,7 @@ function selectPlace(id, { fit = true, at, address = null } = {}) {
   setSelected(map, state.view, id);
   $('#place-select').value = id;
   openPanel(id);
-  history.replaceState(null, '', `#${id}`);
+  history.replaceState(null, '', `#${linkName(id, places[id])}`);
   closeControls(); // phones: show the popup, not the controls on top of it
   if (!fit) return;
   const feature = shapes[state.view].features.find((f) => f.properties.PLACE_ID === id);
@@ -166,7 +167,7 @@ function setHeat() {
   for (const k of ['drought', 'snow']) map.getLayer(k) && map.setLayoutProperty(k, 'visibility', cl === k ? 'visible' : 'none');
   const btn = $('.hazard[data-hazard="heat"]'), cc = $('#climate-controls');
   btn.style.setProperty('--c', `var(--${cl})`);
-  $('#climate-src').textContent = weather ? WX_SRC : 'NOAA';
+  $('#climate-src').textContent = weather ? WX_SRC : 'PRISM';
   cc.innerHTML = weather ? `<p class="lv-label">Extreme weather measure <button class="lv-info" data-tip="${WX_INFO}" aria-label="${WX_INFO}">i</button></p>${weatherSwitches(cl)}` : '';
   cc.hidden = !weather; btn.after(cc);
   state.assetsOn = false; updateAssets();
@@ -391,8 +392,8 @@ async function init() {
   bindGeocoder();
   setHazard(new URLSearchParams(location.search).get('hazard') || 'flood');
 
-  const fromHash = decodeURIComponent(location.hash.slice(1));
-  if (places[fromHash]) selectPlace(fromHash);
+  const fromHash = resolve(location.hash, places);
+  if (fromHash) selectPlace(fromHash);
   $('#loading').hidden = true;
   document.body.dataset.ready = '1';
 }

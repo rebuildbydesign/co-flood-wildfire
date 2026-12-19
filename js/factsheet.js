@@ -3,6 +3,7 @@
 
 import { ASSET_TYPES, CHAMBER, DISTRICT_VIEWS, REP_CHECK, MAPBOX_TOKEN, SEAT, VIEWS } from './config.js';
 import { count, escapeHTML as esc, money, pct } from './format.js';
+import { linkName, resolve } from './slugs.js';
 const rep = (s) => (REP_CHECK ? `<span class="tbc">${esc(s)}</span>` : esc(s)); // current members, highlighted until the Jan 2027 check
 
 const $ = (s) => document.querySelector(s);
@@ -228,7 +229,7 @@ function sheet(id, p, places, shapes, heat, weather) {
   return `
   <header class="top">
     <img src="img/RBD-logo.png" alt="Rebuild by Design" width="54" height="53">
-    <div><p class="eyebrow">Colorado Hazard Map</p><p class="draft">Fact Sheet · December 2026</p></div>
+    <div><p class="eyebrow">Colorado Uncovered: Fire, Flood and Extreme Weather Map</p><p class="draft">Fact Sheet · December 2026</p></div>
   </header>
   <div class="title-row">
     <div class="title">
@@ -265,15 +266,15 @@ async function init() {
   const shapes = Object.fromEntries(views.map((v, i) => [v, geo[i]]));
   const opts = views.map((v) => `<optgroup label="${VIEWS[v].label}">${shapes[v].features.map((f) => f.properties)
     .sort((a, b) => (a.NUM ? a.NUM - b.NUM : a.NAME.localeCompare(b.NAME)))
-    .map((f) => `<option value="${f.PLACE_ID}">${esc(places[f.PLACE_ID].name)}</option>`).join('')}</optgroup>`).join('');
+    .map((f) => `<option value="${linkName(f.PLACE_ID, places[f.PLACE_ID])}">${esc(places[f.PLACE_ID].name)}</option>`).join('')}</optgroup>`).join('');
   $('#jump').innerHTML = opts;
   const show = () => {
-    const id = decodeURIComponent(location.hash.slice(1)) || 'HOUSE-49';
+    const id = location.hash.length > 1 ? resolve(location.hash, places) : 'HOUSE-49';
     const p = places[id];
     if (!p || p.level === 'state') { $('#sheet').innerHTML = '<p>Place not found.</p>'; return; }
-    $('#jump').value = id;
-    $('#back').href = `index.html#${id}`;
-    document.title = `${p.name}: Colorado Hazard Map Fact Sheet`;
+    $('#jump').value = linkName(id, p);
+    $('#back').href = `index.html#${linkName(id, p)}`;
+    document.title = `${p.name}: Colorado Uncovered Fact Sheet`;
     delete document.body.dataset.ready;
     ROWS = 5;
     $('#sheet').innerHTML = sheet(id, p, places, shapes, heat, weather);

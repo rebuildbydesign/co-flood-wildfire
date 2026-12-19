@@ -4,7 +4,7 @@
 import { escapeHTML as esc } from './format.js';
 
 export const CLIMATES = [['heat', 'Days 90°F or Hotter'], ['snow', 'Days Above 32°F'], ['drought', 'Weeks in Severe Drought']];
-export const WX_SRC = 'NOAA and U.S. Drought Monitor'; // fixed source line under the Extreme Weather button, like the other hazards
+export const WX_SRC = 'PRISM and U.S. Drought Monitor'; // fixed source line under the Extreme Weather button, like the other hazards
 export const WX_INFO = 'County and place averages, not property counts. Pick one measure to color the map.';
 export const WX_TIP = {
   heat: 'Days a year with a high of 90°F or hotter, averaged where people live. PRISM via NOAA ACIS, 2006 to 2025.',

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Colorado Hazard Map</title>
+  <title>Colorado Uncovered: Fire, Flood and Extreme Weather Map</title>
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet">
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
   <link href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.0/mapbox-gl-geocoder.css" rel="stylesheet">
@@ -32,7 +32,7 @@
   <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
     <form class="gate-card">
       <img src="img/RBD-logo.png" alt="Rebuild by Design" width="80" height="78">
-      <h1 id="gate-title">Colorado Wildfire + Flood Map</h1>
+      <h1 id="gate-title">Colorado Uncovered</h1>
       <p>This map is not public yet. Please enter the password to continue.</p>
       <div class="gate-row">
         <input type="password" aria-label="Password" placeholder="Password" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -65,18 +65,16 @@
   <aside id="sidebar" class="sidebar">
     <button id="sidebar-toggle" class="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-body">Map Controls</button>
     <header class="sidebar-head">
-      <h1>Colorado Hazard Map</h1>
+      <div><h1>Colorado Uncovered</h1><p class="tagline">Fire, Flood and Extreme Weather Map</p></div>
     </header>
     <div id="sidebar-body" class="sidebar-body">
       <div class="intro">
-        <p>See which Colorado properties and public assets are at risk from flooding and wildfire today, and how many hot days each place gets. Search an address, or pick a county, municipality or legislative district, to see the numbers.</p>
-        <p class="credit">Rebuild by Design, with APTIM and the Colorado State University Climate Hub. Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>. <button type="button" class="link-btn" data-about>About the data</button></p>
+        <p>See which Colorado properties and public assets are at risk from flooding and wildfire today, and how often each place had extreme heat, warm snow-season days and severe drought from 2006 to 2025.</p>
       </div>
 
-      <p class="seg-label">Search an address or place</p>
+      <h2>Step 1: Find a Place</h2>
       <div id="geocoder" class="geocoder"></div>
-
-      <h2>Step 1: See Totals By</h2>
+      <p class="seg-label">or see totals by</p>
       <div class="step1-row">
         <label class="sr-only" for="view-select">See totals by</label>
         <select id="view-select">
@@ -95,7 +93,7 @@
         <button class="hazard" data-hazard="flood" aria-pressed="true" style="--c: var(--flood)"><span class="swatch"></span><span class="hz-text">Flood Risk<small class="hz-count">FEMA 100-Year Floodplain</small></span></button>
         <button class="hazard" data-hazard="fire" aria-pressed="false" style="--c: var(--fire)"><span class="swatch"></span><span class="hz-text">Wildfire Risk<small class="hz-count">USDA Forest Service Risk to Homes</small></span></button>
         <button class="hazard" data-hazard="both" aria-pressed="false" style="--c: var(--both)"><span class="swatch"></span><span class="hz-text">Flood &amp; Wildfire Risk<small class="hz-count">Floodplain + Wildfire Risk to Homes</small></span></button>
-        <button class="hazard" data-hazard="heat" aria-pressed="false" style="--c: var(--heat)"><span class="swatch"></span><span class="hz-text">Extreme Weather<small class="hz-count" id="climate-src">NOAA and U.S. Drought Monitor</small></span></button>
+        <button class="hazard" data-hazard="heat" aria-pressed="false" style="--c: var(--heat)"><span class="swatch"></span><span class="hz-text">Extreme Weather<small class="hz-count" id="climate-src">PRISM and U.S. Drought Monitor</small></span></button>
         <div id="climate-controls" hidden></div>
         <div id="level-controls" hidden></div>
       </div>
@@ -117,13 +115,16 @@
       </fieldset>
       </div>
     </div>
+    <footer class="sidebar-foot">
+      <p class="credit">Rebuild by Design, with APTIM and the Colorado State University Climate Hub.<br>Data Source: <a href="https://www.regrid.com" target="_blank" rel="noopener">Regrid</a>. <button type="button" class="link-btn" data-about>Methodology →</button></p>
+    </footer>
   </aside>
 
-  <main id="map" class="map" aria-label="Map of Colorado flood and wildfire risk">
+  <main id="map" class="map" aria-label="Map of Colorado flood, wildfire and extreme weather">
     <div class="map-logo"><img src="img/RBD-logo.png" alt="Rebuild by Design" width="80" height="78"></div>
     <section id="finding" class="finding" aria-label="Statewide numbers"></section>
     <div id="legend" class="legend"></div>
-    <button id="info-btn" class="info-btn" aria-label="About the data">i</button>
+    <button id="info-btn" class="info-btn" aria-label="Methodology">i</button>
   </main>
 
   <section id="panel" class="panel" hidden aria-live="polite">

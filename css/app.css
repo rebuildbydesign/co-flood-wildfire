@@ -23,13 +23,15 @@ button { font: inherit; color: inherit; }
 .sidebar-toggle { display: none; }
 .sidebar-head { padding: 18px 18px 0; display: flex; align-items: flex-start; gap: 10px; }
 .sidebar-head h1 { margin: 0; font-size: 20px; line-height: 1.2; color: var(--accent); }
+.sidebar-head .tagline { margin: 2px 0 0; font-size: 15px; font-weight: 700; color: #fff; }
 .sidebar-body { padding: 8px 18px 24px; overflow-y: auto; flex: 1; }
-.sidebar-body h2 { font-size: 16px; color: var(--accent); margin: 20px 0 8px; }
-.intro { margin: 8px 0 0; color: #ddd; }
+.sidebar-body h2 { font-size: 16px; color: var(--accent); margin: 16px 0 6px; }
+.intro { margin: 8px 0 0; color: #ddd; font-size: 14px; line-height: 1.4; }
 .intro p { margin: 0; }
-.intro .credit { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.sidebar-foot { flex: none; margin: 0 18px; padding: 10px 0 12px; border-top: 1px solid #333; font-size: 12px; line-height: 1.4; color: var(--muted); } /* pinned under the scroll area */
+.sidebar-foot .credit { margin: 0; }
 /* Regrid credit + About sources link: same look as the other links */
-.intro .credit a, #about a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.sidebar-foot .credit a, #about a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .link-btn { padding: 0; background: none; border: 0; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:hover, .link-btn:focus-visible { color: #fff; outline: none; }
 .step1-row { display: grid; gap: 6px; } /* stacked: long names like 'Select a State House District' fit */
@@ -46,15 +48,22 @@ button { font: inherit; color: inherit; }
 .segmented button[aria-checked="true"] { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
 
 select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; border: 1px solid #555; font: inherit; font-size: 15px; }
-.geocoder { margin-top: 8px; }
+.geocoder { margin-top: 0; }
 .geocoder .mapboxgl-ctrl-geocoder { width: 100%; max-width: none; min-width: 0; box-shadow: none; border-radius: 0; font-family: var(--font); }
 
-.hazards { display: flex; flex-direction: column; gap: 6px; }
-.hazard { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: none; border: 2px solid var(--c); color: #fff; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; text-align: left; }
+.hazards { display: flex; flex-direction: column; gap: 4px; }
+.hazard { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: none; border: 2px solid var(--c); color: #fff; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; cursor: pointer; text-align: left; }
 .hazard .swatch { width: 12px; height: 12px; background: var(--c); flex: none; }
 .hazard[aria-pressed="true"] { background: var(--c); color: #000; }
 .hazard[aria-pressed="true"] .swatch { background: #000; }
 .hazard:disabled { opacity: .45; cursor: not-allowed; }
+/* Hover + selected: stroke lightens toward white (same hue, no new colours) so you can see where the mouse is and what's on */
+.hazard { --c-bright: color-mix(in srgb, var(--c) 55%, #fff); transition: border-color .12s, background-color .12s, box-shadow .12s; }
+.hazard:not([aria-pressed="true"]):not(:disabled):hover { border-color: var(--c-bright); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.hazard:not([aria-pressed="true"]):not(:disabled):hover .hz-count { color: #ddd; }
+.hazard[aria-pressed="true"] { border-color: var(--c-bright); box-shadow: 0 0 0 1px var(--c-bright); }
+.hazard[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--c) 88%, #fff); }
+.hazard:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .hazard small { margin-left: auto; font-size: 12px; font-weight: 400; text-transform: none; color: var(--muted); }
 
 .pill { width: 100%; padding: 9px 12px; background: none; border: 2px solid #cfcfcf; font-size: 14px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
@@ -70,7 +79,7 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 .map { position: fixed; inset: 0 0 0 var(--sidebar-w); }
 .map-logo { position: absolute; left: 20px; top: 16px; z-index: 2; pointer-events: none; }
 .map-logo img { display: block; width: 80px; height: auto; }
-.finding { position: absolute; right: 56px; top: 16px; width: 290px; z-index: 2; background: rgba(0,0,0,.86); border-left: 10px solid var(--flood); padding: 14px 16px; }
+.finding { position: absolute; right: 56px; top: 16px; width: 330px; z-index: 2; background: rgba(0,0,0,.86); border-top: 6px solid var(--flood); padding: 14px 16px; }
 .finding p { margin: 6px 0 0; color: #ddd; }
 .finding b { color: #fff; font-size: 18px; }
 .card-label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--flood-lite); }
@@ -137,9 +146,12 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
   .sidebar { inset: 0 0 auto 0; width: auto; max-height: 100vh; border-right: 0; border-bottom: 1px solid #222; }
   .sidebar-head { padding: 10px 14px; padding-right: 130px; }
   .sidebar-head h1 { font-size: 17px; }
+  .sidebar-head .tagline { font-size: 13px; }
   .sidebar-toggle { display: block; position: absolute; right: 10px; top: 8px; padding: 6px 10px; background: #fff; color: #000; border: 0; font-weight: 700; font-size: 14px; cursor: pointer; }
   .sidebar-body { display: none; padding: 0 14px 16px; }
-  .sidebar.open .sidebar-body { display: block; max-height: calc(100vh - 60px); }
+  .sidebar.open .sidebar-body { display: block; max-height: calc(100vh - 150px); }
+  .sidebar:not(.open) .sidebar-foot { display: none; }
+  .sidebar-foot { margin: 0 14px; }
   .map { inset: 54px 0 0 0; }
   .finding { left: 10px; right: auto; top: auto; bottom: 10px; width: auto; max-width: calc(100% - 70px); padding: 10px 12px; }
   .finding b { font-size: 16px; }
@@ -150,8 +162,8 @@ select { width: 100%; padding: 9px 10px; background: #2b2b2b; color: #fff; borde
 }
 
 /* ---------- wildfire + both ---------- */
-.finding { border-left-color: var(--c, var(--flood)); }
-.finding .card-label { color: var(--c-lite); }
+.finding { border-top-color: var(--c, var(--flood)); }
+.finding .card-label { color: var(--c-lite); letter-spacing: .06em; }
 .sw-notrun { background: #26292b radial-gradient(circle, #a9adb0 1.1px, transparent 1.3px) 0 0 / 6px 6px; }
 .legend-sub { margin-top: 10px; }
 .risk-only { margin-bottom: 8px; font-weight: 700; }
