@@ -12,7 +12,8 @@ import { WX_INFO, WX_SRC, weatherSwitches } from './weather.js';
 import { addDroughtLayer, droughtFinding, droughtLegend } from './drought.js';
 import { addSnowLayer, snowFinding, snowLegend } from './snow.js';
 import { linkName, resolve } from './slugs.js';
-import { about, assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
+import { assetPopup, assetTip, finding, firePopup, legend, levelSwitches, parcelPopup } from './panel.js';
+import { bindMethodology, methodology } from './methodology.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -355,7 +356,8 @@ function bindPanel() {
     const go = e.target.closest('[data-goto]');
     if (go) selectPlace(go.dataset.goto);
   });
-  $('#about-body').innerHTML = about(places);
+  $('#about-body').innerHTML = methodology(places);
+  bindMethodology($('#about-body'));
   $$('#info-btn, [data-about]').forEach((b) => b.addEventListener('click', () => $('#about').showModal()));
   $('#about [data-close]').addEventListener('click', () => $('#about').close());
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#panel').hidden) closePanel(); });
